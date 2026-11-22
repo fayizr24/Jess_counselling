@@ -1,6 +1,8 @@
 "use client";
 import {useEffect,useId,useRef,useState} from "react";
 
+import {usePickerDismissal} from "../lib/use-picker-dismissal";
+
 type Props={name:string;value:string;placeholder:string;disabled:boolean;times:string[];available:(time:string)=>boolean;onChange:(time:string)=>void;onFocus?:()=>void};
 /** Render our own options: Android/iOS native pickers ignore option colours. */
 export function TimeSlotPicker({name,value,placeholder,disabled,times,available,onChange,onFocus}:Props){
@@ -8,7 +10,7 @@ export function TimeSlotPicker({name,value,placeholder,disabled,times,available,
  const [open,setOpen]=useState(false),[active,setActive]=useState(-1);
  const enabled=times.map((_,i)=>i).filter(i=>available(times[i]));
  const close=()=>setOpen(false);
- useEffect(()=>{const outside=(e:PointerEvent)=>{if(!root.current?.contains(e.target as Node))setOpen(false)};document.addEventListener("pointerdown",outside);return()=>document.removeEventListener("pointerdown",outside)},[]);
+ usePickerDismissal(root,open,close);
  useEffect(()=>{if(disabled)setOpen(false)},[disabled]);
  useEffect(()=>{if(open&&active>=0)document.getElementById(`${id}-${active}`)?.scrollIntoView({block:"nearest"})},[active,open,id]);
  const show=()=>{setOpen(true);setActive(enabled.includes(times.indexOf(value))?times.indexOf(value):(enabled[0]??-1))};

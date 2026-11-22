@@ -530,41 +530,8 @@ img{max-width:100%}
   .page-contact .callback>label{grid-template-rows:auto auto 44px;gap:2px}
 }
 
-/* Approved Logo Final, with editable supporting text. Existing hidden footer branding stays hidden. */
-.jess-final{position:relative;width:100%;aspect-ratio:2048/692;container-type:inline-size}
+.jess-final{position:relative;width:100%;aspect-ratio:3/1}
 .site-header .brand .jess-final-art,.site-footer .footer-brand .jess-final-art{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;clip-path:none}
-/* Match the lettering and gold rules in the original logo artwork. */
-.jess-logo-tagline {
-  position: absolute;
-  isolation: isolate;
-  inset: 53.15% 7.8% 35.75% 35%;
-  display: flex;
-  align-items: center;
-  gap: .85cqw;
-  color: #af711c;
-  font: 700 3.69cqw/1 "Times New Roman", "Liberation Serif", serif;
-  white-space: nowrap;
-}
-.jess-logo-tagline::before,
-.jess-logo-tagline::after {
-  content: "";
-  flex: 1;
-  height: .23cqw;
-  background: currentColor;
-}
-.jess-logo-tagline-mask {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background:
-    linear-gradient(#fdfefe, #fdfefe) center / 80% 100% no-repeat,
-    linear-gradient(#fdfefe, #fdfefe) center / 100% 18% no-repeat;
-}
-.jess-final-copy{position:absolute;left:33.2%;right:9%;top:57%;text-align:center;color:#936b25;font-family:Georgia,'Times New Roman',serif}
-.jess-final-service-row{display:flex;align-items:center;gap:1cqw;white-space:nowrap}
-.jess-final-service-row::before,.jess-final-service-row::after{content:'';height:.2cqw;min-height:1px;background:#936b25;flex:1}
-.site-header .brand .jess-final-service,.site-footer .footer-brand .jess-final-service{display:block;flex:none;width:auto;max-width:none;margin:0;font-size:calc(3.15cqw + 1pt);font-weight:700;line-height:1.12}
-.jess-final-language{margin:1.15cqw 0 0;font-size:calc(2.7cqw + 2pt);line-height:1.2;font-style:italic;color:#124a32;font-weight:400;white-space:nowrap}
 
 .site-header .brand{width:36%;max-width:360px;flex-shrink:0}
 .site-footer .footer-brand{width:100%;max-width:260px;justify-self:center}
@@ -578,12 +545,11 @@ img{max-width:100%}
   .site-header .brand{grid-column:1;justify-self:center;margin-inline:auto;width:min(100%,300px)}
   .site-header .brand .jess-final{margin-inline:auto}
   .site-header .header-button{grid-column:1;justify-self:center;margin-inline:auto}
+  :is(.page-home,.page-contact:not(.page-staff)) .site-header{row-gap:4px}
+  :is(.page-home,.page-contact:not(.page-staff)) .site-header nav{grid-row:2}
+  :is(.page-home,.page-contact:not(.page-staff)) .site-header .header-button{display:none}
 }
 
-/* Mobile: centre the text column on the page, retaining the symbol to its left. */
-@media(max-width:600px){
-  .site-header .brand .jess-final{transform:translateX(-13.075%)}
-}
 @media(max-width:360px){
   .site-header .brand{width:min(100%,270px)}
 }
@@ -646,8 +612,6 @@ img{max-width:100%}
 }
 
 /* Shorter side lines for the approved reduced graphic lettering. */
-.jess-final-service-row::before{clip-path:none}
-.jess-final-service-row::after{clip-path:none}
 
 /* Appointment time label, aligned controls, and confidentiality colour. */
 .page-appointment .appointment-callback{align-items:stretch}
@@ -689,8 +653,8 @@ img{max-width:100%}
     max-width:260px;
     padding:0;
   }
-  /* The emblem is centred at 24% of the full-width logo artwork. */
-  .site-footer>.footer-contacts>a{margin-left:calc(24% - 14px)}
+  /* The emblem is centred at 15% of the full-width logo artwork. */
+  .site-footer>.footer-contacts>a{margin-left:calc(15% - 14px)}
 }
 
 /* About desktop and tablet: one line of space before the photo and description. */
@@ -1160,8 +1124,7 @@ img{max-width:100%}
 
 .footer-contacts > a > span {
   color: #0057cc;
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
+  text-decoration: none;
 }
 
 .footer-contacts .instagram-icon,
@@ -1213,4 +1176,29 @@ img{max-width:100%}
   .site-footer {
     grid-template-columns: 1.15fr 1.8fr minmax(max-content, 1.35fr) 0.8fr;
   }
+}
+
+/* Meet Jasseela: reveal the dots in place, followed by the arrow. */
+.meet-card .meet-arrow{flex:none;transform:translateY(2px)}
+.meet-arrow-dots>circle,.meet-arrow-tip{animation-duration:1.6s;animation-timing-function:steps(1,end);animation-iteration-count:infinite}
+.meet-arrow-dots>circle:nth-child(1){animation-name:meet-arrow-first-dot}
+.meet-arrow-dots>circle:nth-child(2){animation-name:meet-arrow-second-dot}
+.meet-arrow-dots>circle:nth-child(3){animation-name:meet-arrow-third-dot}
+.meet-arrow-tip{animation-name:meet-arrow-reveal}
+@keyframes meet-arrow-first-dot{0%{opacity:0}16.25%,100%{opacity:1}}
+@keyframes meet-arrow-second-dot{0%{opacity:0}30.625%,100%{opacity:1}}
+@keyframes meet-arrow-third-dot{0%{opacity:0}45%,100%{opacity:1}}
+@keyframes meet-arrow-reveal{0%{opacity:0}59.375%,100%{opacity:1}}
+@media(prefers-reduced-motion:reduce){
+  .meet-card .meet-arrow-dots>circle,.meet-card .meet-arrow-tip{animation-name:none}
+  .meet-arrow-dots{display:none}
+}
+
+.page-contact:not(.page-staff) .contact-aside > a[href^="mailto:"] > svg {
+  color: #004b36;
+}
+
+.page-contact .contact-aside > a[aria-label="Instagram @jesscounselling"] {
+  color: #0057cc;
+  text-decoration: none;
 }

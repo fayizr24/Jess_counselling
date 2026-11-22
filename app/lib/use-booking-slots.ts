@@ -1,4 +1,5 @@
 'use client';
+import {indianSubmissionDay} from './daily-submission';
 import {bookingRequest,AVAILABILITY_ERROR} from './booking-messages';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {type BookingKind,defaultSlot,scheduleAvailable,timesFor} from './booking-schedule';
@@ -9,5 +10,87 @@ useEffect(()=>{generation.current++;setState(null);setError('');void refresh();c
 useEffect(()=>{const timer=setInterval(()=>setNow(Date.now()+offset.current),1000);return()=>clearInterval(timer);},[]);
 return {times:(state?.date===date&&state.appointmentType===appointmentType)?state.slots.map(s=>s.time):timesFor(kind,date).filter(time=>defaultSlot(kind,date,time)),available:(time:string)=>state?.date===date&&state.appointmentType===appointmentType&&state.slots.some(s=>s.time===time&&s.available)&&scheduleAvailable(kind,date,time,now,true),error,loading:!!date&&(!state||state.date!==date||state.appointmentType!==appointmentType)&&!error,refresh};}
 
-export function useBookingCalendar(kind:BookingKind,year:number,month:number,open:boolean,appointmentType=""){const key=year+'-'+String(month+1).padStart(2,'0');const[state,setState]=useState<{month:string;dates:Record<string,boolean>;appointmentType?:string}|null>(null);const[error,setError]=useState('');
-useEffect(()=>{if(!open)return;let active=true;const refresh=async()=>{try{const {response:r,data:j}=await bookingRequest<{month:string;dates:Record<string,boolean>;error?:string}>(`/api/slots?kind=${kind}&month=${key}&appointmentType=${encodeURIComponent(appointmentType)}`,{cache:'no-store'},AVAILABILITY_ERROR);if(!r.ok)throw Error(j.error||AVAILABILITY_ERROR);if(active){setState({...j,appointmentType});setError('');}}catch(e){if(active){setState(null);setError(e instanceof Error?e.message:AVAILABILITY_ERROR);}}};void refresh();const timer=setInterval(()=>void refresh(),10000);window.addEventListener('focus',refresh);return()=>{active=false;clearInterval(timer);window.removeEventListener('focus',refresh);};},[key,kind,open,appointmentType]);return {available:(date:string)=>state?.month===key&&state.appointmentType===appointmentType&&state.dates[date]===true,message:error||(open&&(state?.month!==key||state?.appointmentType!==appointmentType)?'Checking available dates…':'')};}
+type CalendarData = {month:string; dates:Record<string,boolean>; error?:string};
+
+function currentBookingMonth() {
+  return new Date(indianSubmissionDay().slice(0,7) + '-01T00:00:00');
+}
+
+export function useBookingCalendarPicker(kind:BookingKind, appointmentType="") {
+  const [open,setOpen] = useState(false);
+  const [view,setView] = useState(currentBookingMonth);
+  const [result,setResult] = useState<{key:string; appointmentType:string; data:CalendarData} | null>(null);
+  const [error,setError] = useState('');
+  const checkNextMonth = useRef(false);
+  const year = view.getFullYear(), month = view.getMonth();
+  const key = year + '-' + String(month + 1).padStart(2,'0');
+
+  function close() {
+    checkNextMonth.current = false;
+    setOpen(false);
+  }
+
+  function toggle() {
+    if (open) {
+      close();
+      return;
+    }
+    checkNextMonth.current = true;
+    setResult(null);
+    setError('');
+    setView(currentBookingMonth());
+    setOpen(true);
+  }
+
+  function moveMonth(direction:number) {
+    checkNextMonth.current = false;
+    setError('');
+    setView(previous => new Date(previous.getFullYear(),previous.getMonth()+direction,1));
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    let request = 0;
+    const refresh = async () => {
+      const generation = ++request;
+      try {
+        const {response,data} = await bookingRequest<CalendarData>(
+          `/api/slots?kind=${kind}&month=${key}&appointmentType=${encodeURIComponent(appointmentType)}`,
+          {cache:'no-store'}, AVAILABILITY_ERROR
+        );
+        if (!active || generation!==request) return;
+        if (!response.ok || data.month!==key || !data.dates) throw Error(data.error || AVAILABILITY_ERROR);
+        if (checkNextMonth.current) {
+          checkNextMonth.current = false;
+          if (!Object.values(data.dates).includes(true)) {
+            setError('');
+            setView(new Date(year,month+1,1));
+            return;
+          }
+        }
+        setResult({key,appointmentType,data});
+        setError('');
+      } catch (e) {
+        if (!active || generation!==request) return;
+        setResult(null);
+        setError(e instanceof Error ? e.message : AVAILABILITY_ERROR);
+      }
+    };
+    void refresh();
+    const timer = setInterval(refresh,10000);
+    window.addEventListener('focus',refresh);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      window.removeEventListener('focus',refresh);
+    };
+  },[open,key,kind,appointmentType,year,month]);
+
+  const dates = result?.key===key && result.appointmentType===appointmentType ? result.data.dates : null;
+  return {
+    open,view,close,toggle,moveMonth,
+    available:(date:string)=>dates?.[date]===true,
+    message:error || (open && !dates ? 'Checking available dates…' : '')
+  };
+}

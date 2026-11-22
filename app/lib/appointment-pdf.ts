@@ -25,7 +25,7 @@ export function createAppointmentPdfBlob(details:Record<string,string>){
     doc.setFillColor(...cream);doc.rect(0,0,width,height,"F");
     doc.setFillColor(220,227,189);doc.rect(0,0,width,111,"F");
     doc.setFillColor(255,255,255);doc.roundedRect(margin,14,260,83,5,5,"F");
-    doc.addImage(appointmentPdfLogo,"PNG",margin+7,14,246,246*685/2048,"Logo-with-boxes","FAST");
+    doc.addImage(appointmentPdfLogo,"PNG",margin+7,14,246,246/3,"Logo-Two-Heads-3","FAST");
     const titleX=width-margin-227;
     doc.setFillColor(...yellow);doc.roundedRect(titleX,41,227,29,5,5,"F");
     doc.setTextColor(...ink);doc.setFont("JessSans","normal");doc.setFontSize(14);
@@ -128,7 +128,7 @@ export function createAppointmentPdfBlob(details:Record<string,string>){
     const footerTop=height-110;
     doc.setFillColor(240,243,228);doc.rect(0,footerTop,width,110,"F");
     doc.setDrawColor(215,223,221);doc.setLineWidth(.6);doc.line(margin,footerTop,width-margin,footerTop);
-    doc.addImage(appointmentPdfLogo,"PNG",margin,footerTop+19,150,150*729/2157,"Logo-Final","FAST");
+    doc.addImage(appointmentPdfLogo,"PNG",margin,footerTop+19,150,150/3,"Logo-Two-Heads-3","FAST");
     doc.setFont("JessSans","bold");doc.setFontSize(10);doc.setTextColor(0,75,54);
     doc.text("Jess Counselling LLP",width/2,footerTop+30,{align:"center"});
     doc.setFont("JessSans","normal");doc.setFontSize(7);
