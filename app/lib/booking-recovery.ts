@@ -6,7 +6,13 @@ export type PendingBooking={version:1;form:RecoveryForm;key:string;startedAt:num
 export type RecoveredBooking={data:BookingReply;submittedAt:number};
 type Store=Pick<Storage,'getItem'|'setItem'|'removeItem'>;
 const memory=new Map<RecoveryForm,PendingBooking>();
-const storageKey=(form:RecoveryForm)=>`jess-counselling:${form}:pending-submission`;
+function storageKey(form:RecoveryForm){
+ // Start the private Appointment preview with a fresh recovery key after mobile testing.
+ const privateAppointmentPreview=form==='appointment'&&
+  typeof window!=='undefined'&&
+  window.location.hostname==='jess-counselling-draft-preview.rahmanmujeebu.chatgpt.site';
+ return `jess-counselling:${form}:pending-submission${privateAppointmentPreview?':preview-v2':''}`;
+}
 function storage():Store|null{try{return localStorage;}catch{return null;}}
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export function readPendingBooking(form:RecoveryForm,store=storage()):PendingBooking|null{

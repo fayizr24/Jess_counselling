@@ -501,7 +501,7 @@ img{max-width:100%}
   .site-footer>.footer-item>svg{width:28px;height:28px;margin:0}
   .site-footer>.footer-company{border-top:0;padding-top:0;min-height:0}
   .site-footer>.footer-company>span{min-width:0}
-  .site-footer>.footer-company small{display:block;max-width:230px}
+  .site-footer>.footer-company small{display:block;max-width:230px;line-height:1.2}
 }
 
 /* Additional space below the About eyebrow. */
@@ -983,7 +983,7 @@ img{max-width:100%}
 .page-appointment .appointment-main>h1+form{padding-top:8px}
 /* Keep the eyebrow's original spacing when it becomes the only paragraph above the form. */
 .page-appointment .appointment-main>.eyebrow{margin:0;line-height:normal}
-@media(min-width:601px){.page-appointment .appointment-main:has(>#appointment-form[data-form-page="appointment"])>.eyebrow{margin-bottom:4px}}
+@media(min-width:601px){.page-appointment .appointment-main:has(>#appointment-form[data-form-page="appointment"])>.eyebrow{margin-bottom:8px}}
 @media(max-width:600px){.page-appointment .appointment-main>.eyebrow{margin-bottom:12px}}
 
 /* Appointment and staff apt: requested +1pt text changes below desktop widths. */
@@ -1201,4 +1201,80 @@ img{max-width:100%}
 .page-contact .contact-aside > a[aria-label="Instagram @jesscounselling"] {
   color: #0057cc;
   text-decoration: none;
+}
+
+#appointment-form .appointment-options-button:disabled {
+  background: #d6dad8;
+  color: #4f5854;
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+.appointment-session-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+}
+.appointment-session-label {
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  white-space: nowrap;
+  padding: 7px 13px;
+  color: #174a38;
+  font: 700 19px/1.2 Georgia, serif;
+}
+.appointment-session-label::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #d9e8c4;
+  clip-path: polygon(2% 18%,14% 12%,34% 14%,59% 7%,79% 10%,100% 4%,97% 25%,100% 29%,96% 48%,99% 56%,96% 79%,98% 85%,77% 95%,51% 88%,28% 98%,2% 91%,4% 75%,0 67%,3% 54%,0 39%);
+}
+.appointment-session-ending {
+  display: contents;
+}
+@media (max-width: 600px) {
+  .appointment-session-heading { display: block; }
+  .appointment-session-ending {
+    display: inline-block;
+    white-space: nowrap;
+  }
+  .appointment-session-label {
+    font-size: 15px;
+    padding: 5px 8px;
+    vertical-align: middle;
+  }
+}
+
+.appointment-consult-offer {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 18px 0 16px;
+  padding: 10px 13px;
+  border-radius: 9px;
+  background: #fffadb;
+  font: 15px/1.45 Arial, sans-serif;
+}
+.appointment-consult-offer svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: #507453;
+}
+.appointment-consult-offer a {
+  color: #075844;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+#appointment-form[data-form-page="appointment"] .appointment-type-table {
+  border: 1px solid #a9bfad;
+}
+#appointment-form[data-form-page="appointment"] .appointment-type-table :is(th, td):last-child {
+  border-left: 1px solid #c9d7c9;
 }

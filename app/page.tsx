@@ -19,14 +19,14 @@ import {Flame,Briefcase,HeartHandshake,CloudSun,ArrowRight,Heart,Leaf,LockKeyhol
 type PageName="home"|"about"|"services"|"contact"|"appointment"|"disclaimer";
 const routes:Array<[PageName,string]>=[["home","/"],["about","/about"],["services","/services"],["contact","/contact"]];
 function LogoFinal(){return <div className="jess-final"><img className="jess-final-art" src="/assets/logo-two-heads-3.png" alt="Jess Counselling — Your Mind. Your Space. Confidential Online Counselling in Malayalam and English"/></div>}
-function Header({active}:{active:PageName}){return <header className="site-header"><a className="brand" href="/"><LogoFinal/></a><nav>{routes.map(([n,h])=><a className={active===n?"active":""} href={h} key={n}>{n[0].toUpperCase()+n.slice(1)}</a>)}</nav>{active!=="appointment"&&(active==="contact"?<span className="button header-button"><span className="consultation-banner-copy">Book a Free <span className="consultation-banner-highlight">Initial Consultation</span></span></span>:<a className="button header-button" href="/contact"><span className="consultation-banner-copy">Book a Free <span className="consultation-banner-highlight">Initial Consultation</span></span></a>)}</header>}
+function Header({active}:{active:PageName}){return <header className="site-header"><a className="brand" href="/"><LogoFinal/></a><nav>{routes.map(([n,h])=><a className={active===n?"active":""} href={h} key={n}>{n[0].toUpperCase()+n.slice(1)}</a>)}</nav>{active!=="appointment"&&<a className="button header-button" href="/appointment"><span className="consultation-banner-copy">Book a <span className="consultation-banner-highlight">Counselling Session</span></span></a>}</header>}
 function Footer(){return <footer className="site-footer"><a className="footer-brand" href="/"><LogoFinal/></a><div className="footer-item footer-company"><Building/><span><b>Jess Counselling LLP</b><br/><small>Established as a limited liability entity in Kerala, India</small></span></div><div className="footer-item footer-contacts">
   <a href="https://www.instagram.com/jesscounselling/" aria-label="Instagram @jesscounselling"><img className="instagram-icon" src="/assets/instagram.svg" alt=""/><span>@jesscounselling</span></a>
   <a href="mailto:hello@jesscounselling.online"><Mail/><span>hello@jesscounselling.online</span></a>
 </div><img className="footer-script" src="/assets/footer-script.png" alt="Compassion Creates Change"/><small className="footer-copy">© {new Date().getFullYear()} Jess Counselling LLP. All rights reserved. <a className="footer-disclaimer" href="/disclaimer">Counselling Disclaimer</a></small></footer>}
 function Shell({page,children,staff=false}:{page:PageName,children:ReactNode,staff?:boolean}){return <main className={"page page-"+page+(staff?" page-staff":"")}><div className="paper"><Header active={page}/>{children}<Footer/></div></main>}
 const values=[{icon:Heart,title:"Compassionate Support"},{icon:Leaf,title:"Confidential and Safe"},{icon:Users,title:"Personalised Approach"},{icon:Sprout,title:"A Brighter Tomorrow"}];
-export function HomePage(){return <Shell page="home"><section className="home-hero"><div className="home-copy"><p className="eyebrow">A SAFE SPACE TO TALK</p><h1><span>You’re Not</span><span className="home-title-second">Alone</span></h1><p>Life doesn’t always go according to plan. Whether you’re feeling overwhelmed, facing relationship challenges, struggling with parenting, or simply need someone to talk to — <strong>Jess Counselling</strong> offers a compassionate and confidential space to help you heal, grow and move forward.</p><a className="button hero-button" href="/contact"><span className="consultation-banner-copy">Book a Free <span className="consultation-banner-highlight">Initial Consultation</span></span> <ArrowRight/></a></div><div className="home-scene"><img src="/assets/home-room-no-story.png" alt="A peaceful counselling room with a chair, table, mug and plant"/><a href="/about" className="meet-card"><img src="/assets/jasseela-home.jpg" alt="Jasseela, Chief Counsellor"/><span><strong>Meet Jasseela</strong><small>The Chief Counsellor <svg className="meet-arrow" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+export function HomePage(){return <Shell page="home"><section className="home-hero"><div className="home-copy"><p className="eyebrow">A SAFE SPACE TO TALK</p><h1><span>You’re Not</span><span className="home-title-second">Alone</span></h1><p>Life doesn’t always go according to plan. Whether you’re feeling overwhelmed, facing relationship challenges, struggling with parenting, or simply need someone to talk to — <strong>Jess Counselling</strong> offers a compassionate and confidential space to help you heal, grow and move forward.</p><a className="button hero-button" href="/appointment"><span className="consultation-banner-copy">Book a <span className="consultation-banner-highlight">Counselling Session</span></span> <ArrowRight/></a></div><div className="home-scene"><img src="/assets/home-room-no-story.png" alt="A peaceful counselling room with a chair, table, mug and plant"/><a href="/about" className="meet-card"><img src="/assets/jasseela-home.jpg" alt="Jasseela, Chief Counsellor"/><span><strong>Meet Jasseela</strong><small>The Chief Counsellor <svg className="meet-arrow" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
   <g className="meet-arrow-dots" fill="currentColor"><circle cx="2" cy="12" r="1.25"/><circle cx="6" cy="12" r="1.25"/><circle cx="10" cy="12" r="1.25"/></g>
   <path className="meet-arrow-tip" d="M13 12h7m-4-4 4 4-4 4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
 </svg></small></span><img className="meet-leaves" src="/assets/leaf-branch-transparent.png" alt=""/></a><img className="story-script" src="/assets/story-script-repaired.png" alt="Your Story Matters"/></div></section><section className="home-values">{values.map(({icon:Icon,title})=><div key={title}><Icon/><span>{title}</span></div>)}</section><blockquote>“A safe place to talk. A supportive space to grow.”</blockquote></Shell>}
@@ -159,6 +159,117 @@ function AppointmentForm({staff=false}:{staff?:boolean}){
   const missingDetailsMessage=(method:string)=>"Please enter your "+method+" contact details.";
   const missingCountryCode=(method:string)=>`Please select the country code for your ${method} number.`;
   const missingPhoneNumber=(method:string)=>`Please enter your ${method} phone number.`;
+  const appointmentFormRef=useRef<HTMLFormElement>(null);
+  const [optionsShown,setOptionsShown]=useState(false);
+  const incompleteAttempt=useRef<FormData|null>(null);
+
+  function validateAppointmentContact(f:FormData,method:string){
+      if(isPhoneContactMethod(method)){
+        const numberField="contact_"+method;
+        const region=String(f.get("country_"+method)||"");
+        if(!region){return missingCountryCode(method);}
+        const number=String(f.get(numberField)||"").trim();
+        if(!number){return missingPhoneNumber(method);}
+        const phone=formatContactPhone(region,number);
+        if(!phone){return `Please enter your ${method} number without the country code.`;}
+        f.set(numberField,phone);
+      }
+      for(const phoneMethod of methods.filter(isPhoneContactMethod)){
+        f.delete("country_"+phoneMethod);
+        if(phoneMethod!==method)f.delete("contact_"+phoneMethod);
+      }
+      const googleMeet=method==="Google Meet";
+      const details=String(f.get(googleMeet?"Google Meet WhatsApp or email":"contact_"+method)||"").trim();
+      if(!details){return googleMeet?googleMeetRequiredMessage:missingDetailsMessage(method);}
+      if(googleMeet&&!validGoogleMeetContact(details)){
+        return "Please enter a WhatsApp number or an email address with an @ sign for Google Meet.";
+      }
+    return "";
+  }
+  function validateAppointmentDetails(details:FormData){
+    if(!String(details.get("name")||"").trim())return "Please enter your name.";
+    const age=Number(details.get("age"));
+    if(!Number.isInteger(age)||age<18||age>75)return "Please select your age.";
+    if(!chosen.length)return selectMethodMessage;
+    return validateAppointmentContact(details,chosen[0]);
+  }
+
+  function viewAppointmentOptions(){
+    const form=appointmentFormRef.current;
+    if(!form||dailyGuard().blocked()||incompleteAttempt.current)return;
+    const details=new FormData(form);
+    const error=validateAppointmentDetails(details);
+    setContactError(error);
+    if(error)return;
+    const method=chosen[0];
+    const snapshot=new FormData();
+    snapshot.set("attempt id",crypto.randomUUID());
+    snapshot.set("name",String(details.get("name")||"").trim());
+    snapshot.set("age",String(details.get("age")||""));
+    snapshot.set("booking id",String(details.get("booking id")||"").trim());
+    snapshot.set("contact method",method);
+    const field=method==="Google Meet"?"Google Meet WhatsApp or email":"contact_"+method;
+    snapshot.set("contact details",String(details.get(field)||"").trim());
+    incompleteAttempt.current=snapshot;
+    setOptionsShown(true);
+  }
+  useEffect(()=>{
+    if(staff||!optionsShown)return;
+    const form=appointmentFormRef.current;
+    if(!form)return;
+    const inactivityLimit=30*60*1000;
+    const endpoint="/api/appointment/incomplete";
+    const activityEvents=["pointerdown","keydown","input","change"];
+    let deadline=Date.now()+inactivityLimit;
+    let timer=0;
+    let reporting=false;
+
+    function schedule(delay:number){
+      window.clearTimeout(timer);
+      timer=window.setTimeout(checkInactivity,delay);
+    }
+    function recordActivity(){
+      if(!incompleteAttempt.current)return;
+      deadline=Date.now()+inactivityLimit;
+      schedule(inactivityLimit);
+    }
+    function checkInactivity(){
+      const snapshot=incompleteAttempt.current;
+      if(!snapshot||reporting)return;
+      const remaining=deadline-Date.now();
+      if(remaining>0){schedule(remaining);return;}
+      if(sendingRef.current||recovery.hasPending()){schedule(1000);return;}
+      reporting=true;
+      void fetch(endpoint,{method:"POST",body:snapshot,keepalive:true})
+        .then(response=>{
+          if(response.ok&&incompleteAttempt.current===snapshot)incompleteAttempt.current=null;
+        })
+        .catch(()=>{})
+        .finally(()=>{
+          reporting=false;
+          if(incompleteAttempt.current===snapshot)schedule(Math.max(60000,deadline-Date.now()));
+        });
+    }
+    function reportAbandonedAttempt(event:PageTransitionEvent){
+      const snapshot=incompleteAttempt.current;
+      if(event.persisted||!snapshot||sendingRef.current||recovery.hasPending())return;
+      if(navigator.sendBeacon?.(endpoint,snapshot))return;
+      void fetch(endpoint,{method:"POST",body:snapshot,keepalive:true}).catch(()=>{});
+    }
+    recordActivity();
+    for(const event of activityEvents)form.addEventListener(event,recordActivity);
+    document.addEventListener("visibilitychange",checkInactivity);
+    window.addEventListener("pageshow",checkInactivity);
+    window.addEventListener("pagehide",reportAbandonedAttempt);
+    return ()=>{
+      window.clearTimeout(timer);
+      for(const event of activityEvents)form.removeEventListener(event,recordActivity);
+      document.removeEventListener("visibilitychange",checkInactivity);
+      window.removeEventListener("pageshow",checkInactivity);
+      window.removeEventListener("pagehide",reportAbandonedAttempt);
+    };
+  },[staff,optionsShown]);
+
   function selectContactMethod(method:string){
     if(!chosen.includes(method))setContactError("");
     setChosen([method]);
@@ -175,6 +286,8 @@ function AppointmentForm({staff=false}:{staff?:boolean}){
   const formattedDate=useMemo(()=>appointmentDate?new Intl.DateTimeFormat("en-GB",{day:"numeric",month:"short",year:"numeric"}).format(new Date(appointmentDate+"T00:00:00")):"",[appointmentDate]);
   const toggle=(v:string)=>setChosen(current=>current.includes(v)?current.filter(x=>x!==v):[...current,v]);
   function finishAppointment(f:FormData,j:BookingReply,submittedAt:number,form?:HTMLFormElement){
+      incompleteAttempt.current=null;
+      setOptionsShown(false);
       if(!staff){dailyGuard().markSuccessful(submittedAt);setDailyBlocked(dailyGuard().blocked());}
       const saved:Record<string,string>={};f.forEach((value,key)=>{if(typeof value==="string"&&!["support requested","additional information"].includes(key))saved[key]=value;});if(!String(saved["booking id"]||"").trim()&&j.bookingReference)saved["booking id"]=j.bookingReference;setConfirmation(staff||acknowledgementExpiry(submittedAt)>Date.now()?saved:null);setStatus(j.warning||(staff||acknowledgementExpiry(submittedAt)>Date.now()?'':`Your original booking was saved${j.bookingReference?'. Case ID: '+j.bookingReference:''}. Please contact Jess Counselling if you need confirmation.`));acknowledgementExpiryRef.current=saveAcknowledgement(staff?"apt":"appointment",saved,j.warning||"",undefined,submittedAt);
       (form||(typeof document!=="undefined"?document.getElementById("appointment-form") as HTMLFormElement:null))?.reset();setOptionalTopic("");setOptionalInfo("");setVoiceFile(null);setVoiceReset(value=>value+1);setContactError("");setChosen([]);setAppointmentDate('');setAppointmentTime('');setAppointmentType("New Appointment (1 hour session)");
@@ -183,35 +296,17 @@ function AppointmentForm({staff=false}:{staff?:boolean}){
   const recovery=useBookingRecovery(staff?"apt":"appointment",finishAppointment,setStatus,busy=>{sendingRef.current=busy;setIsSending(busy);});
   async function submit(e:FormEvent<HTMLFormElement>){
     e.preventDefault();const form=e.currentTarget;if(sendingRef.current)return;if(recovery.hasPending()){await recovery.recover();return;}if(!staff&&dailyGuard().blocked()){lockAppointmentRepeat();return;}
+    if(!staff&&!optionsShown)return;
     if(!staff&&voiceBusy){setStatus("Please stop the voice recording before submitting the form.");return;}
-    if(!appointmentDate){setStatus("Please select an appointment date.");return}
-    if(!chosen.length){setStatus(selectMethodMessage);return}
     const f=new FormData(form);
     if(!staff){
-      const method=chosen[0];
-      if(isPhoneContactMethod(method)){
-        const numberField="contact_"+method;
-        const region=String(f.get("country_"+method)||"");
-        if(!region){setContactError(missingCountryCode(method));return;}
-        const number=String(f.get(numberField)||"").trim();
-        if(!number){setContactError(missingPhoneNumber(method));return;}
-        const phone=formatContactPhone(region,number);
-        if(!phone){setContactError(`Please enter your ${method} number without the country code.`);return;}
-        f.set(numberField,phone);
-      }
-      for(const phoneMethod of methods.filter(isPhoneContactMethod)){
-        f.delete("country_"+phoneMethod);
-        if(phoneMethod!==method)f.delete("contact_"+phoneMethod);
-      }
-      const googleMeet=method==="Google Meet";
-      const details=String(f.get(googleMeet?"Google Meet WhatsApp or email":"contact_"+method)||"").trim();
-      if(!details){setContactError(googleMeet?googleMeetRequiredMessage:missingDetailsMessage(method));return;}
-      if(googleMeet&&!validGoogleMeetContact(details)){
-        setContactError("Please enter a WhatsApp number or an email address with an @ sign for Google Meet.");
-        return;
-      }
-      setContactError("");
+      const error=validateAppointmentDetails(f);
+      setContactError(error);
+      if(error){setStatus("");return;}
     }
+    if(!appointmentDate){setStatus("Please select an appointment date.");return;}
+    if(staff&&!chosen.length){setStatus(selectMethodMessage);return;}
+    if(!staff&&!appointmentTime){setStatus("Please select an appointment time.");return;}
     if(!slots.available(appointmentTime)){setStatus(slots.error||"Please choose an available time at least two hours from now (Indian time).");void slots.refresh();return;}const slotKey=appointmentDate+appointmentTime+appointmentType;if(requestRef.current.slot!==slotKey)requestRef.current={slot:slotKey,key:crypto.randomUUID()};sendingRef.current=true;setIsSending(true);setStatus("Submitting…");
     f.set("contact methods",chosen.join(", "));f.set("booking source",staff?"apt":"appointment");f.set("appointment type",appointmentType);if(!staff&&voiceFile)f.set("voice recording",voiceFile);
     async function send(){
@@ -225,7 +320,16 @@ function AppointmentForm({staff=false}:{staff?:boolean}){
     finally{sendingRef.current=false;setIsSending(false);void slots.refresh();}
   }
   function clearStaffBooking(){setAppointmentType("New Appointment (1 hour session)");(document.getElementById("appointment-form") as HTMLFormElement|null)?.reset();setChosen([]);setAppointmentDate("");setAppointmentTime("");setConfirmation(null);setStatus("");if(pdfUrl)URL.revokeObjectURL(pdfUrl);setPdfUrl("");requestRef.current={slot:"",key:""};try{localStorage.removeItem("jess-counselling:apt:acknowledgement")}catch{}}
-  return <Shell page="appointment"><section className="contact-layout appointment-layout"><div className="contact-main appointment-main"><p className="eyebrow">APPOINTMENT BOOKING</p><h1>Book a Counselling Session</h1><form id="appointment-form" data-form-page={staff?"apt":"appointment"} onSubmit={submit}><label><b>{staff?"Name / nick name / alias:":"Your Name:"} <em>*</em></b><input name="name" required placeholder="Enter your name, nick name or alias"/></label><label className="appointment-age"><b>Your age: <em>*</em></b><select name="age" required defaultValue=""><option value="" disabled>Select your age</option>{Array.from({length:58},(_,i)=>i+18).map(age=><option key={age} value={age}>{age}</option>)}</select></label><label className="appointment-booking-id"><b>Enter your Case ID:</b><small>If you have a Case ID from a previous booking, please enter it here. Otherwise, leave this field blank.</small><input name="booking id" placeholder="Enter your Case ID"/></label><fieldset><legend><b>{staff?"Method of contact for counselling:":"Contact method for counselling:"}</b> <em>*</em></legend>{(staff?methods:publicContactMethods).map(m=>{
+  const showBookingFieldError=!staff&&(
+    status==="Please select an appointment date."||
+    status==="Please select an appointment time."||
+    status===selectMethodMessage
+  );
+  return <Shell page="appointment"><section className="contact-layout appointment-layout"><div className="contact-main appointment-main"><p className="eyebrow">APPOINTMENT BOOKING</p><h1 className={staff?undefined:"appointment-session-heading"}>Book a Counselling {staff?"Session":<span className="appointment-session-ending">Session <span className="appointment-session-label">Online Session</span></span>}</h1>{!staff&&<p className="appointment-consult-offer"><Clock3 aria-hidden="true"/><span>Want to talk first? <a href="/contact">Book a free 15-minute consultation</a>. Otherwise proceed with appointment booking.</span></p>}<form id="appointment-form" data-form-page={staff?"apt":"appointment"} ref={appointmentFormRef} noValidate={!staff} onBlur={staff?undefined:event=>{
+    if(contactError&&validateAppointmentDetails(new FormData(event.currentTarget))!==contactError){
+      setContactError("");
+    }
+  }} onSubmit={submit}><label><b>{staff?"Name / nick name / alias:":"Your Name:"} <em>*</em></b><input name="name" required placeholder={staff?"Enter your name, nick name or alias":"Enter your name"}/></label><label className="appointment-age"><b>Your age: <em>*</em></b><select name="age" required defaultValue=""><option value="" disabled>Select your age</option>{Array.from({length:58},(_,i)=>i+18).map(age=><option key={age} value={age}>{age}</option>)}</select></label><label className="appointment-booking-id"><b>Enter your Case ID:</b><small>If you have a Case ID from a previous booking, please enter it here. Otherwise, leave this field blank.</small><input name="booking id" placeholder="Enter your Case ID"/></label><fieldset><legend><b>{staff?"Method of contact for counselling:":"Contact method for counselling:"}</b> <em>*</em></legend>{(staff?methods:publicContactMethods).map(m=>{
     const selected=chosen.includes(m);
     const showGoogleMeetContact=m==="Google Meet"&&selected;
     return <div className={"contact-method-group"+(!staff&&showGoogleMeetContact?" contact-method-expanded":"")} key={m}><div className="method-row"><label><input type={staff?"checkbox":"radio"} name={staff?undefined:"contact methods"} value={m} checked={selected} aria-controls={!staff&&showGoogleMeetContact?"appointment-google-meet-contact-row":undefined} onChange={()=>{if(staff)toggle(m);else selectContactMethod(m);}}/><span className="method-icon"><BrandIcon name={m}/></span>{m}:</label>{m==="Google Meet"?<textarea className="google-meet-locked" disabled rows={1} value="Meeting link will be provided by us" aria-label="Google Meet meeting link"/>:!staff&&isPhoneContactMethod(m)?(
@@ -253,13 +357,28 @@ function AppointmentForm({staff=false}:{staff?:boolean}){
           }}/>
       </div>
     ):<input name={"contact_"+m} required={selected} onInvalid={staff?undefined:e=>{e.preventDefault();setContactError(missingDetailsMessage(m));}} onChange={e=>{const hasText=e.currentTarget.value.trim().length>0;if(!staff){if(hasText){selectContactMethod(m);setContactError("");}return;}setChosen(current=>hasText?(current.includes(m)?current:[...current,m]):current.filter(x=>x!==m))}} placeholder={m==="Other (please specify)"?"Please specify":`Enter your ${m} ${staff?"details":m==="Skype"?"id":"number"}`}/>}</div>{showGoogleMeetContact&&<><input type="hidden" name="contact_Google Meet" value="Meeting link will be provided by us"/><div className="google-meet-contact-row" id={!staff?"appointment-google-meet-contact-row":undefined}><label htmlFor="appointment-google-meet-contact" style={{color:"#0057ff"}}>Provide your WhatsApp or email to share link <em>*</em></label><input id="appointment-google-meet-contact" name="Google Meet WhatsApp or email" required onInvalid={staff?undefined:e=>{e.preventDefault();setContactError(googleMeetRequiredMessage);}} onChange={staff?undefined:e=>{if(validGoogleMeetContact(e.currentTarget.value.trim()))setContactError("");}} placeholder="Enter your WhatsApp number or email"/></div></>}</div>;
-  })}</fieldset><fieldset className="appointment-type-field" disabled={isSending||(staff&&!!confirmation)||(!staff&&dailyBlocked)}><legend className="appointment-type-legend">Appointment Type</legend><table className="appointment-type-table"><thead><tr><th scope="col">Appointment Type</th><th scope="col">Fee</th></tr></thead><tbody>{["New Appointment (1 hour session)","Follow-up (1 hour session)","Follow-up (30 min session)","Follow-up (Clarifications - 10 min)"].map((type,index)=><tr key={type}><td><label><input type="radio" name="appointment type" value={type} checked={appointmentType===type} onChange={()=>{setAppointmentType(type);setAppointmentTime("");setStatus("");}}/><span className="appointment-type-name">{type.slice(0,type.indexOf(" ("))}{" "}<span className="appointment-type-detail">{type.slice(type.indexOf(" (")+1)}</span></span></label></td><td className="appointment-type-fee">{["₹990","₹750","₹450","Free"][index]}</td></tr>)}</tbody></table></fieldset><div className="callback appointment-callback"><label onClick={preventPickerLabelActivation}><b>Appointment Date: <em>*</em></b><small>If you need a same-day appointment and cannot find a suitable slot, please reach out to us directly via WhatsApp or email.</small><AppointmentDatePicker appointmentType={appointmentType} value={appointmentDate} onChange={value=>{setAppointmentDate(value);setAppointmentTime("");setStatus("")}}/><input type="hidden" name="appointment date" value={formattedDate}/></label><label onClick={preventPickerLabelActivation}><b>Appointment Time <span style={{fontWeight:400,fontSize:"80%"}}>(<mark className="appointment-indian-time">Indian time</mark>)</span>: <em>*</em></b><small>Select your preferred time.</small><TimeSlotPicker name="appointment time (Indian Time)" value={appointmentTime} disabled={!appointmentDate||slots.loading||!!slots.error} placeholder={appointmentDate?"Select a time (Indian time)":"Select a date first before selecting a time slot"} times={slots.times} available={slots.available} onChange={setAppointmentTime}/>{appointmentDate&&<small className={"booking-inline-status"+(slots.error?" booking-message-error":"")} role="status">{slots.error||(slots.loading?"Checking available times…":"")}</small>}</label></div>{appointmentDate&&<small className={"booking-availability-status"+(slots.error?" booking-message-error":"")} role="status">{slots.error||(slots.loading?"Checking available times…":"")}</small>}<p className="appointment-change-note">You can contact us by email or WhatsApp to change or cancel a booked appointment.</p>{!staff&&!confirmation&&!dailyBlocked&&<p className="contact-optional-intro"><strong>Feel free to share any optional details below that may be relevant to your situation. You can also skip this section and submit the appointment form.</strong></p>}{!staff&&(status==="Please select an appointment date."||status===selectMethodMessage)&&<p className="contact-validation-message" role="alert">{status}</p>}{!staff&&contactError&&<p className="contact-validation-message" role="alert">{contactError}</p>}{reservedEmailWarning(status)&&<p className="form-status slot-unavailable-error reserved-email-warning" role="status">{formatBookingStatus(status)}</p>}<button className={"button submit"+(!isSending&&(staff?!!confirmation:dailyBlocked)?" appointment-submit-complete":"")} type="submit" disabled={isSending||!!recovery.pending||(!staff&&voiceBusy)||(staff&&!!confirmation)||(!staff&&dailyBlocked&&repeatAttempted)} aria-busy={isSending} onClick={event=>{if(sendingRef.current){event.preventDefault();return}if(!staff&&dailyGuard().blocked()){event.preventDefault();lockAppointmentRepeat()}}}>{staff?"Submit Appointment":isSending?"Submitting…":dailyBlocked?(repeatAttempted?"Already submitted today":"Appointment Submitted"):"Submit Appointment"} {(staff||!dailyBlocked)&&<ArrowRight/>}</button><p className="privacy"><LockKeyhole/> Your information is confidential and will only be used for your appointment.</p>{!reservedEmailWarning(status)&&<p className={(isBookingIssue(status)||/time.*unavailable|time slot has just been booked|available time slot|available time at least/i.test(status)?"form-status slot-unavailable-error"+(reservedEmailWarning(status)?" reserved-email-warning":""):"form-status")+(isSending&&/^(Submitting|Sending|Checking booking status)…$/.test(status)?" submission-pending":"")} role="status">{!staff&&(status==="Please select an appointment date."||status===selectMethodMessage)?"":formatBookingStatus(status)}</p>}{confirmation&&<div ref={acknowledgementBox} className="appointment-confirmation"><strong>Appointment request is submitted successfully.</strong>{confirmation["booking id"]&&<p className="appointment-confirmation-case-id">Case ID: <strong>{confirmation["booking id"]}</strong></p>}<p>You will receive confirmation of the appointment and payment instructions soon.</p><div className="pdf-actions" data-ack-export-ignore="true">{pdfUrl&&<a className="pdf-button" href={pdfUrl} target="_blank" rel="noreferrer">Open Appointment PDF</a>}<AcknowledgementSnapshot target={acknowledgementBox} caseId={confirmation["booking id"]||""}/></div>{staff&&<button type="button" className="pdf-button apt-clear-booking" data-ack-export-ignore="true" disabled={isSending||!!recovery.pending} onClick={clearStaffBooking}>Clear acknowledgement / New booking</button>}</div>}{!staff&&!confirmation&&!dailyBlocked&&<section className="contact-optional-fields" aria-labelledby="appointment-optional-heading">
+  })}</fieldset>{!staff&&!confirmation&&!dailyBlocked&&<>
+    {recovery.pending&&<>
+      {!optionsShown&&<p className="form-status" role="status">{formatBookingStatus(status)}</p>}
+      {!isSending&&<button type="button" className="button submit" onClick={()=>void recovery.recover()}>Check booking status</button>}
+    </>}
+    {!optionsShown&&<>
+      {contactError&&<p className="contact-validation-message" role="alert">{contactError}</p>}
+      <button type="button" className="button submit appointment-options-button" onClick={viewAppointmentOptions}>View Appointment Options</button>
+    </>}
+  </>}{(staff||optionsShown||!!confirmation||dailyBlocked)&&<><fieldset className="appointment-type-field" aria-label={staff?undefined:"Appointment Type"} disabled={isSending||(staff&&!!confirmation)||(!staff&&dailyBlocked)}>{staff&&<legend className="appointment-type-legend">Appointment Type</legend>}<table className="appointment-type-table"><thead><tr><th scope="col">Appointment Type</th><th scope="col">Fee</th></tr></thead><tbody>{["New Appointment (1 hour session)","Follow-up (1 hour session)","Follow-up (30 min session)","Follow-up (Clarifications - 10 min)"].map((type,index)=><tr key={type}><td><label><input type="radio" name="appointment type" value={type} checked={appointmentType===type} onChange={()=>{setAppointmentType(type);setAppointmentTime("");setStatus("");}}/><span className="appointment-type-name">{type.slice(0,type.indexOf(" ("))}{" "}<span className="appointment-type-detail">{type.slice(type.indexOf(" (")+1)}</span></span></label></td><td className="appointment-type-fee">{["₹990","₹750","₹450","Free"][index]}</td></tr>)}</tbody></table></fieldset><div className="callback appointment-callback"><label onClick={preventPickerLabelActivation}><b>Appointment Date: <em>*</em></b><small>If you need a same-day appointment and cannot find a suitable slot, please reach out to us directly via WhatsApp or email.</small><AppointmentDatePicker appointmentType={appointmentType} value={appointmentDate} onChange={value=>{setAppointmentDate(value);setAppointmentTime("");setStatus("")}}/><input type="hidden" name="appointment date" value={formattedDate}/></label><label onClick={preventPickerLabelActivation}><b>Appointment Time <span style={{fontWeight:400,fontSize:"80%"}}>(<mark className="appointment-indian-time">Indian time</mark>)</span>: <em>*</em></b><small>Select your preferred time.</small><TimeSlotPicker name="appointment time (Indian Time)" value={appointmentTime} disabled={!appointmentDate||slots.loading||!!slots.error} placeholder={appointmentDate?"Select a time (Indian time)":"Select a date first before selecting a time slot"} times={slots.times} available={slots.available} onChange={value=>{
+    setAppointmentTime(value);
+    if(!staff&&value&&slots.available(value)){
+      setStatus(current=>current==="Please select an appointment time."||
+        /time.*unavailable|time slot has just been booked|available time slot|available time at least/i.test(current)?"":current);
+    }
+  }}/>{appointmentDate&&<small className={"booking-inline-status"+(slots.error?" booking-message-error":"")} role="status">{slots.error||(slots.loading?"Checking available times…":"")}</small>}</label></div>{appointmentDate&&<small className={"booking-availability-status"+(slots.error?" booking-message-error":"")} role="status">{slots.error||(slots.loading?"Checking available times…":"")}</small>}<p className="appointment-change-note">You can contact us by email or WhatsApp to change or cancel a booked appointment.</p>{!staff&&!confirmation&&!dailyBlocked&&<p className="contact-optional-intro"><strong>Feel free to share any optional details below that may be relevant to your situation. You can also skip this section and submit the appointment form.</strong></p>}{showBookingFieldError&&<p className="contact-validation-message" role="alert">{status}</p>}{!staff&&contactError&&<p className="contact-validation-message" role="alert">{contactError}</p>}{reservedEmailWarning(status)&&<p className="form-status slot-unavailable-error reserved-email-warning" role="status">{formatBookingStatus(status)}</p>}<button className={"button submit"+(!isSending&&(staff?!!confirmation:dailyBlocked)?" appointment-submit-complete":"")} type="submit" disabled={isSending||!!recovery.pending||(!staff&&voiceBusy)||(staff&&!!confirmation)||(!staff&&dailyBlocked&&repeatAttempted)} aria-busy={isSending} onClick={event=>{if(sendingRef.current){event.preventDefault();return}if(!staff&&dailyGuard().blocked()){event.preventDefault();lockAppointmentRepeat()}}}>{staff?"Submit Appointment":isSending?"Submitting…":dailyBlocked?(repeatAttempted?"Already submitted today":"Appointment Submitted"):"Submit Appointment"} {(staff||!dailyBlocked)&&<ArrowRight/>}</button><p className="privacy"><LockKeyhole/> Your information is confidential and will only be used for your appointment.</p>{!reservedEmailWarning(status)&&<p className={(isBookingIssue(status)||/time.*unavailable|time slot has just been booked|available time slot|available time at least/i.test(status)?"form-status slot-unavailable-error"+(reservedEmailWarning(status)?" reserved-email-warning":""):"form-status")+(isSending&&/^(Submitting|Sending|Checking booking status)…$/.test(status)?" submission-pending":"")} role="status">{showBookingFieldError?"":formatBookingStatus(status)}</p>}{confirmation&&<div ref={acknowledgementBox} className="appointment-confirmation"><strong>Appointment request is submitted successfully.</strong>{confirmation["booking id"]&&<p className="appointment-confirmation-case-id">Case ID: <strong>{confirmation["booking id"]}</strong></p>}<p>You will receive confirmation of the appointment and payment instructions soon.</p><div className="pdf-actions" data-ack-export-ignore="true">{pdfUrl&&<a className="pdf-button" href={pdfUrl} target="_blank" rel="noreferrer">Open Appointment PDF</a>}<AcknowledgementSnapshot target={acknowledgementBox} caseId={confirmation["booking id"]||""}/></div>{staff&&<button type="button" className="pdf-button apt-clear-booking" data-ack-export-ignore="true" disabled={isSending||!!recovery.pending} onClick={clearStaffBooking}>Clear acknowledgement / New booking</button>}</div>}{!staff&&!confirmation&&!dailyBlocked&&<section className="contact-optional-fields" aria-labelledby="appointment-optional-heading">
 <h2 id="appointment-optional-heading" className="contact-section-heading">OPTIONAL DETAILS</h2>
 
 <label className="support-dropdown"><b>Please select your counselling topic:</b><select disabled={isSending||dailyBlocked} name="support requested" value={optionalTopic} onChange={e=>setOptionalTopic(e.currentTarget.value)}><option value="" disabled>Select your topic</option>{support.map(topic=>{const label=topic==="Other (please specify)"?"Other (Please specify in the Additional Information section below)":topic;return <option key={topic} value={label}>{label}</option>})}</select></label>
 <label className="additional"><b>Additional Information:</b><textarea disabled={isSending||dailyBlocked} name="additional information" value={optionalInfo} onChange={e=>{const n=e.target.value;if((n.trim()?n.trim().split(/\s+/).length:0)<=1000)setOptionalInfo(n);}} placeholder="Please share any additional information that you feel would be helpful..."/><output>{optionalWords} / 1000 words</output></label>
 <VoiceRecorder disabled={isSending||dailyBlocked} onChange={setVoiceFile} onBusyChange={busy=>{setVoiceBusy(busy);if(!busy)setStatus(current=>current==="Please stop the voice recording before submitting the form."?"":current);}} resetKey={voiceReset}/>
-<p className="privacy"><LockKeyhole/> Your information is confidential and will only be used to support your case.</p></section>}</form></div><aside className="contact-aside appointment-aside"><div className="story-panel"><img className="story-small" src="/assets/contact-your-story-matters.png" alt="Your Story Matters"/></div><h2>Your Appointment</h2><div><CalendarDays/><span><b>Choose Your Date</b>Select the day that suits you</span></div><div><Clock3/><span><b>Choose Your Time</b>Select from available time slots.</span></div><div><LockKeyhole/><span><b>Confidential</b>Your privacy is always respected</span></div><div><Heart/><span><b>Compassionate Support</b>Here to listen and help</span></div></aside></section></Shell>
+<p className="privacy"><LockKeyhole/> Your information is confidential and will only be used to support your case.</p></section>}</>}</form></div><aside className="contact-aside appointment-aside"><div className="story-panel"><img className="story-small" src="/assets/contact-your-story-matters.png" alt="Your Story Matters"/></div><h2>Your Appointment</h2><div><CalendarDays/><span><b>Choose Your Date</b>Select the day that suits you</span></div><div><Clock3/><span><b>Choose Your Time</b>Select from available time slots.</span></div><div><LockKeyhole/><span><b>Confidential</b>Your privacy is always respected</span></div><div><Heart/><span><b>Compassionate Support</b>Here to listen and help</span></div></aside></section></Shell>
 }
 
 export default HomePage;
