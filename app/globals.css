@@ -207,7 +207,7 @@ img{max-width:100%}
   .brand em{font-size:13px}
   .brand i{font-size:15px}
   .header-button{grid-column:1;grid-row:2;justify-self:center;padding:12px 24px;font-size:15px}
-  .site-header nav{grid-column:1;grid-row:3;width:100%;justify-content:space-between;gap:8px;font-size:14px}
+  .site-header nav{grid-column:1;grid-row:3;width:100%;justify-content:space-between;gap:4px;font-size:calc(14px + 2pt)}
   .site-header nav a{padding:7px 2px}
   .site-header nav a.active{border-bottom-width:3px}
   .eyebrow{font-size:16px}
@@ -273,7 +273,7 @@ img{max-width:100%}
 
 @media (max-width:380px){
   .brand strong{font-size:23px}
-  .site-header nav{font-size:13px}
+  .site-header nav{font-size:calc(13px + 2pt)}
   .header-button{padding-left:20px;padding-right:20px}
   .home-copy h1{font-size:49px}
   .meet-card>.meet-leaves{width:44px;height:46px}
@@ -311,7 +311,7 @@ img{max-width:100%}
 }
 
 @media (max-width:600px){
-  .site-header nav{display:grid;grid-template-columns:repeat(4,1fr);align-items:end}
+  .site-header nav{display:grid;grid-template-columns:repeat(4,minmax(max-content,1fr));align-items:end}
   .site-header nav a{justify-content:center;white-space:nowrap}
   .brand span{min-width:0}
   .brand strong{font-size:clamp(22px,7vw,25px);white-space:nowrap}
@@ -530,28 +530,25 @@ img{max-width:100%}
   .page-contact .callback>label{grid-template-rows:auto auto 44px;gap:2px}
 }
 
-.jess-final{position:relative;width:100%;aspect-ratio:3/1}
+.jess-final{position:relative;width:100%;aspect-ratio:3/1;overflow:hidden}
 .site-header .brand .jess-final-art,.site-footer .footer-brand .jess-final-art{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;clip-path:none}
 
 .site-header .brand{width:36%;max-width:360px;flex-shrink:0}
 .site-footer .footer-brand{width:100%;max-width:260px;justify-self:center}
 @media(max-width:1100px) and (min-width:901px){.site-header .brand{max-width:310px}}
 @media(max-width:900px){.site-header .brand{width:100%;max-width:330px}.site-footer .footer-brand{max-width:260px}}
-@media(max-width:600px){.site-header .brand{width:100%;max-width:300px;min-height:0;justify-self:center}.site-header .brand .jess-final-art{transform:none}.site-footer>.footer-brand{display:none}}
+@media(max-width:600px){.site-header .brand{min-height:0;justify-self:center}.site-header .brand .jess-final-art{transform:none}.site-footer>.footer-brand{display:none}}
 
 /* Mobile: place the complete logo and consultation button on the page centre line. */
 @media(max-width:600px){
   .site-header{grid-template-columns:minmax(0,1fr)}
-  .site-header .brand{grid-column:1;justify-self:center;margin-inline:auto;width:min(100%,300px)}
-  .site-header .brand .jess-final{margin-inline:auto}
+  .site-header .brand{grid-column:1;justify-self:center;margin-inline:0;width:97vw;max-width:none}
+  .site-header .brand .jess-final{aspect-ratio:408/116}
+  .site-header .brand .jess-final-art{object-fit:cover}
   .site-header .header-button{grid-column:1;justify-self:center;margin-inline:auto}
   :is(.page-home,.page-contact:not(.page-staff)) .site-header{row-gap:4px}
   :is(.page-home,.page-contact:not(.page-staff)) .site-header nav{grid-row:2}
   :is(.page-home,.page-contact:not(.page-staff)) .site-header .header-button{display:none}
-}
-
-@media(max-width:360px){
-  .site-header .brand{width:min(100%,270px)}
 }
 
 /* Home graphics: retain the artwork and adjust its position only. */
@@ -582,7 +579,7 @@ img{max-width:100%}
 .page-contact .contact-acknowledgement-method:first-child{padding-top:0}
 .page-contact .contact-acknowledgement-method dt,.page-contact .contact-acknowledgement-method dd{margin:0;overflow-wrap:anywhere}
 .page-contact .contact-acknowledgement .contact-acknowledgement-reschedule{margin-top:24px}
-@media(max-width:600px){.page-contact .contact-acknowledgement{padding:18px 14px}.page-contact .contact-acknowledgement-method{grid-template-columns:minmax(100px,40%) minmax(0,1fr);gap:8px 12px}}
+@media(max-width:600px){.page-contact .contact-acknowledgement{padding:18px 14px}.page-contact .contact-acknowledgement-summary{text-align:justify}.page-contact .contact-acknowledgement-method{grid-template-columns:minmax(100px,40%) minmax(0,1fr);gap:8px 12px}}
 
 /* Optional Contact voice message */
 :is(.page-contact,.page-appointment) .voice-recorder{margin:20px 0 24px;padding:18px;background:#f4f7e8;border:1px solid #d7dfc2;border-radius:10px;color:#071a58}
@@ -758,13 +755,14 @@ img{max-width:100%}
 
 @media(max-width:600px){
   .page-contact .contact-main>.eyebrow .contact-heading-break{display:block}
-  .page-contact .contact-main:has(>#consultation-form[data-form-page="contact"])>.eyebrow{margin-bottom:16px}
+  .page-contact .contact-main:has(>#consultation-form:is([data-form-page="contact"],[data-form-page="free"]))>.eyebrow{margin-bottom:16px}
+  .page-contact:not(.page-staff) .contact-main>.eyebrow .contact-heading-break{height:3px}
 }
 /* Mobile footer icons share an identical horizontal anchor. */
 @media(max-width:600px){.site-footer>.footer-item>svg{justify-self:start;min-width:28px;max-width:28px;transform:none}.site-footer>.footer-company,.site-footer>.footer-contacts{box-sizing:border-box;grid-template-columns:28px minmax(0,1fr)}}
 
 /* Approved Banner 1: only the consultation phrase gains the brush highlight. */
-.consultation-banner-copy{font:inherit;color:inherit}
+.consultation-banner-copy{font:inherit;font-size:calc(1em + 1pt);color:inherit}
 .consultation-banner-highlight{position:relative;isolation:isolate;display:inline-block;white-space:nowrap;color:#174a38;font:inherit;font-weight:400;padding:1px 5px}
 .consultation-banner-highlight::before{content:"";position:absolute;inset:0;background:#fffadb;z-index:-1;pointer-events:none;clip-path:polygon(0 13%,7% 10%,22% 12%,44% 8%,69% 11%,91% 7%,100% 12%,98% 31%,100% 49%,98% 71%,100% 89%,80% 92%,57% 89%,32% 94%,8% 90%,0 94%,2% 69%,0 49%,2% 29%)}
 
@@ -878,28 +876,29 @@ img{max-width:100%}
 .page-contact .contact-acknowledgement-actions button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;max-width:100%;padding:10px 18px;border:1px solid #006651;border-radius:999px;background:#006651;color:#fff;font:inherit;line-height:1.4;white-space:normal;cursor:pointer}
 .page-contact .contact-acknowledgement-actions button:disabled{opacity:.65;cursor:wait}
 .page-contact .contact-acknowledgement .contact-acknowledgement-export-error{margin-top:12px;color:#8b0000;font-size:14px}
+@media(min-width:601px){.page-contact .contact-acknowledgement>.contact-acknowledgement-actions{justify-content:center}}
 @media(max-width:600px){.page-contact .contact-acknowledgement-actions button{flex:1 1 130px}}
 .contact-snapshot-dialog{width:min(460px,calc(100vw - 28px));max-height:calc(100dvh - 32px);overflow:auto;padding:22px;border:1px solid #9bb695;border-radius:10px;background:#fffef8;color:#071a58;font:16px/1.5 Arial,Helvetica,sans-serif}
 .contact-snapshot-dialog::backdrop{background:#071a5870}
 .contact-snapshot-dialog h3{margin:0 0 12px;color:#124a32;font-family:Georgia,serif}
 .page-contact .contact-acknowledgement .contact-snapshot-dialog p{margin:0 0 12px}
-.page-contact .contact-acknowledgement-contact{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:22px;padding-top:18px;border-top:1px solid #b7c9b0;text-align:center;color:#071a58;font-size:14px}
-.page-contact .contact-acknowledgement-contact:has(>.contact-acknowledgement-contact-name){grid-template-columns:repeat(3,minmax(0,1fr));gap:7px 8px;container-type:inline-size}
-.page-contact .contact-acknowledgement-contact:has(>.contact-acknowledgement-contact-name)>div>strong{font-size:60%;font-weight:700}
-.page-contact .contact-acknowledgement-contact:has(>.contact-acknowledgement-contact-name)>div>a{font-size:12px;font-size:min(12px,2.4cqi);white-space:nowrap}
-.page-contact .contact-acknowledgement-contact:has(>.contact-acknowledgement-contact-name) .contact-acknowledgement-whatsapp-note{white-space:normal}
-.page-contact .contact-acknowledgement-contact:has(>.contact-acknowledgement-contact-name) > div > a:not(:has(.contact-acknowledgement-phone-link)),
-.page-contact .contact-acknowledgement-contact:has(>.contact-acknowledgement-contact-name) .contact-acknowledgement-phone-link {
+.page-contact .contact-acknowledgement-contact{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:6px;padding-top:2px;border-top:1px solid #b7c9b0;text-align:center;color:#071a58;font-size:14px}
+.page-contact .contact-acknowledgement-contact.contact-acknowledgement-contact-full{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr);gap:2px 8px;container-type:inline-size}
+.page-contact .contact-acknowledgement-contact.contact-acknowledgement-contact-full>div>a{font-size:12px;font-size:min(12px,2.4cqi);white-space:nowrap}
+.page-contact .contact-acknowledgement-contact.contact-acknowledgement-contact-full .contact-acknowledgement-whatsapp-note{font-size:min(9px,2.45cqi)}
+.page-contact .contact-acknowledgement-contact.contact-acknowledgement-contact-full > div > a:not(:has(.contact-acknowledgement-phone-link)),
+.page-contact .contact-acknowledgement-contact.contact-acknowledgement-contact-full .contact-acknowledgement-phone-link {
   color: #0057cc;
   text-decoration: underline;
   text-underline-offset: 0.15em;
 }
-.page-contact .contact-acknowledgement-contact:has(>.contact-acknowledgement-contact-name) > div > a:focus-visible {
+.page-contact .contact-acknowledgement-contact.contact-acknowledgement-contact-full > div > a:focus-visible {
   outline: 2px solid #0057cc;
   outline-offset: 2px;
 }
 
-.page-contact .contact-acknowledgement-contact-name{grid-column:1/-1;color:#124a32;font-weight:700}
+.page-contact .contact-acknowledgement-stamp{display:block;width:96px;height:96px;margin:10px auto 0;border-radius:50%}
+.page-contact .contact-acknowledgement-icon{width:20px;height:20px;object-fit:contain;margin-bottom:3px}
 .page-contact .contact-acknowledgement-contact>div{display:flex;flex-direction:column;align-items:center;gap:2.5px;min-width:0}
 .page-contact .contact-acknowledgement-contact a,.page-contact .contact-acknowledgement-contact span{max-width:100%;overflow-wrap:anywhere}
 @media(max-width:600px){.page-contact .contact-acknowledgement-contact{grid-template-columns:minmax(0,1fr);gap:18px}}
@@ -921,7 +920,9 @@ img{max-width:100%}
  .page-contact .contact-aside>.story-panel+h2{margin-top:9px}
 }
 
-.page-contact .contact-acknowledgement-whatsapp-note{display:block;font-size:80%;text-align:center}
+.page-contact .contact-acknowledgement-contact .contact-acknowledgement-phone-link{font-size:95%}
+.page-contact .contact-acknowledgement-contact a:has(>.contact-acknowledgement-phone-link)+a:has(>.contact-acknowledgement-phone-link){margin-top:-2px}
+.page-contact .contact-acknowledgement-whatsapp-note{display:block;font-size:9px;text-align:center;white-space:nowrap}
 
 .calendar-popover .calendar-availability-pending{animation:booking-submission-blink 1.4s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){.calendar-popover .calendar-availability-pending{animation:none}}
@@ -951,44 +952,44 @@ img{max-width:100%}
 
 /* Public Contact only: add one typographic point to requested mobile text. */
 @media(max-width:600px){
- .page-contact #consultation-form[data-form-page="contact"] .contact-section-heading{font-size:calc(18px + 1pt)}
- .page-contact #consultation-form[data-form-page="contact"] .contact-mandatory-fields>label>b,
- .page-contact #consultation-form[data-form-page="contact"] .contact-mandatory-fields>fieldset>legend,
- .page-contact #consultation-form[data-form-page="contact"] .callback>label>b,
- .page-contact #consultation-form[data-form-page="contact"] .contact-optional-fields>.support-dropdown>b,
- .page-contact #consultation-form[data-form-page="contact"] .contact-optional-fields>.additional>b,
- .page-contact #consultation-form[data-form-page="contact"] .voice-recorder>#voice-recording-title{font-size:calc(16px + 1pt)}
- .page-contact #consultation-form[data-form-page="contact"] .method-row>label,
- .page-contact #consultation-form[data-form-page="contact"] .google-meet-contact-row>label{font-size:calc(14px + 1pt)}
- .page-contact #consultation-form[data-form-page="contact"] .callback-date>small,
- .page-contact #consultation-form[data-form-page="contact"] .callback-time>.callback-time-note{font-size:calc(0.8333333333em + 1pt)}
+ .page-contact #consultation-form:is([data-form-page="contact"],[data-form-page="free"]) .contact-section-heading{font-size:calc(18px + 1pt)}
+ .page-contact #consultation-form:is([data-form-page="contact"],[data-form-page="free"]) .contact-mandatory-fields>label>b,
+ .page-contact #consultation-form:is([data-form-page="contact"],[data-form-page="free"]) .contact-mandatory-fields>fieldset>legend,
+ .page-contact #consultation-form:is([data-form-page="contact"],[data-form-page="free"]) .callback>label>b,
+ .page-contact #consultation-form:is([data-form-page="contact"],[data-form-page="free"]) .contact-optional-fields>.support-dropdown>b,
+ .page-contact #consultation-form:is([data-form-page="contact"],[data-form-page="free"]) .contact-optional-fields>.additional>b,
+ .page-contact #consultation-form:is([data-form-page="contact"],[data-form-page="free"]) .voice-recorder>#voice-recording-title{font-size:calc(16px + 1pt)}
+ .page-contact #consultation-form:is([data-form-page="contact"],[data-form-page="free"]) .method-row>label,
+ .page-contact #consultation-form:is([data-form-page="contact"],[data-form-page="free"]) .google-meet-contact-row>label{font-size:calc(14px + 1pt)}
+ .page-contact #consultation-form:is([data-form-page="contact"],[data-form-page="free"]) .callback-date>small,
+ .page-contact #consultation-form:is([data-form-page="contact"],[data-form-page="free"]) .callback-time>.callback-time-note{font-size:calc(0.8333333333em + 1pt)}
 }
 
 /* Public Contact tablet: increase the same text by 1pt from its tablet baseline. */
 @media(min-width:601px) and (max-width:900px){
- .page-contact #consultation-form[data-form-page="contact"] .contact-section-heading{font-size:calc(20px + 1pt)}
- .page-contact #consultation-form[data-form-page="contact"] .contact-mandatory-fields>label>b,
- .page-contact #consultation-form[data-form-page="contact"] .contact-mandatory-fields>fieldset>legend,
- .page-contact #consultation-form[data-form-page="contact"] .callback>label>b,
- .page-contact #consultation-form[data-form-page="contact"] .contact-optional-fields>.support-dropdown>b,
- .page-contact #consultation-form[data-form-page="contact"] .contact-optional-fields>.additional>b,
- .page-contact #consultation-form[data-form-page="contact"] .voice-recorder>#voice-recording-title,
- .page-contact #consultation-form[data-form-page="contact"] .method-row>label,
- .page-contact #consultation-form[data-form-page="contact"] .google-meet-contact-row>label{font-size:calc(14px + 1pt)}
- .page-contact #consultation-form[data-form-page="contact"] .callback-date>small,
- .page-contact #consultation-form[data-form-page="contact"] .callback-time>.callback-time-note{font-size:calc(0.8333333333em + 1pt)}
+ .page-contact #consultation-form:is([data-form-page="contact"],[data-form-page="free"]) .contact-section-heading{font-size:calc(20px + 1pt)}
+ .page-contact #consultation-form:is([data-form-page="contact"],[data-form-page="free"]) .contact-mandatory-fields>label>b,
+ .page-contact #consultation-form:is([data-form-page="contact"],[data-form-page="free"]) .contact-mandatory-fields>fieldset>legend,
+ .page-contact #consultation-form:is([data-form-page="contact"],[data-form-page="free"]) .callback>label>b,
+ .page-contact #consultation-form:is([data-form-page="contact"],[data-form-page="free"]) .contact-optional-fields>.support-dropdown>b,
+ .page-contact #consultation-form:is([data-form-page="contact"],[data-form-page="free"]) .contact-optional-fields>.additional>b,
+ .page-contact #consultation-form:is([data-form-page="contact"],[data-form-page="free"]) .voice-recorder>#voice-recording-title,
+ .page-contact #consultation-form:is([data-form-page="contact"],[data-form-page="free"]) .method-row>label,
+ .page-contact #consultation-form:is([data-form-page="contact"],[data-form-page="free"]) .google-meet-contact-row>label{font-size:calc(14px + 1pt)}
+ .page-contact #consultation-form:is([data-form-page="contact"],[data-form-page="free"]) .callback-date>small,
+ .page-contact #consultation-form:is([data-form-page="contact"],[data-form-page="free"]) .callback-time>.callback-time-note{font-size:calc(0.8333333333em + 1pt)}
 }
 
 /* Bring both appointment forms closer to the page heading after removing the intro. */
 .page-appointment .appointment-main>h1+form{padding-top:8px}
 /* Keep the eyebrow's original spacing when it becomes the only paragraph above the form. */
 .page-appointment .appointment-main>.eyebrow{margin:0;line-height:normal}
-@media(min-width:601px){.page-appointment .appointment-main:has(>#appointment-form[data-form-page="appointment"])>.eyebrow{margin-bottom:8px}}
+@media(min-width:601px){.page-appointment .appointment-main:has(>#appointment-form:is([data-form-page="appointment"],[data-form-page="apt"]))>.eyebrow{margin-bottom:8px}}
 @media(max-width:600px){.page-appointment .appointment-main>.eyebrow{margin-bottom:12px}}
 
 /* Appointment and staff apt: requested +1pt text changes below desktop widths. */
 @media(max-width:900px){
- .page-appointment #appointment-form[data-form-page="appointment"] .appointment-type-table thead th,
+ .page-appointment #appointment-form:is([data-form-page="appointment"],[data-form-page="apt"]) .appointment-type-table thead th,
  .page-appointment #appointment-form>label>b,
  .page-appointment #appointment-form>fieldset>legend,
  .page-appointment #appointment-form .appointment-callback>label>b,
@@ -1018,11 +1019,11 @@ img{max-width:100%}
 .page-appointment .appointment-type-options .appointment-type-fee{white-space:nowrap;text-align:right;color:#006651;font-weight:600;font-variant-numeric:tabular-nums}
 
 /* Appointment / apt: age matches Contact and retains device-specific heading sizes. */
-#appointment-form[data-form-page="appointment"] > label:first-child{margin-bottom:0}
+#appointment-form:is([data-form-page="appointment"],[data-form-page="apt"]) > label:first-child{margin-bottom:0}
 #appointment-form .appointment-age{margin-top:13px;gap:6px}
 #appointment-form .appointment-age select{width:100%;min-height:28px;border:1px solid #b8d2f0;border-radius:3px;color:#15448b;background:#fff;font:inherit;padding:4px 8px}
 @media(min-width:601px) and (max-width:900px){#appointment-form .appointment-age select{min-height:40px}}
-@media(max-width:600px){.page-appointment #appointment-form[data-form-page="appointment"] .appointment-type-table thead th,.page-appointment #appointment-form .appointment-age>b{font-size:calc(16px + 1pt)}#appointment-form .appointment-age select{min-height:44px;font-size:16px}}
+@media(max-width:600px){.page-appointment #appointment-form:is([data-form-page="appointment"],[data-form-page="apt"]) .appointment-type-table thead th,.page-appointment #appointment-form .appointment-age>b{font-size:calc(16px + 1pt)}#appointment-form .appointment-age select{min-height:44px;font-size:16px}}
 
 /* Appointment and internal apt snapshots share Contact's save flow. */
 .page-appointment .appointment-snapshot-button{gap:8px;min-height:44px;font:inherit;font-weight:700;white-space:normal}
@@ -1086,11 +1087,17 @@ img{max-width:100%}
   .contact-main .contact-phone-fields > :is(select, input) {
     height: 44px;
   }
+  .contact-phone-fields > select:has(> option[value=""]:checked),
+  .contact-phone-fields > input::placeholder {
+    font-family: Arial, sans-serif;
+    font-size: 16px;
+    font-weight: 400;
+  }
 }
 
-#appointment-form[data-form-page="appointment"] :is(input, textarea)::placeholder,
-#appointment-form[data-form-page="appointment"] select:has(> option[value=""]:checked),
-#appointment-form[data-form-page="appointment"] .method-row > .google-meet-locked {
+#appointment-form:is([data-form-page="appointment"],[data-form-page="apt"]) :is(input, textarea)::placeholder,
+#appointment-form:is([data-form-page="appointment"],[data-form-page="apt"]) select:has(> option[value=""]:checked),
+#appointment-form:is([data-form-page="appointment"],[data-form-page="apt"]) .method-row > .google-meet-locked {
   color: #757575;
   font-family: Arial, sans-serif;
   font-style: normal;
@@ -1098,11 +1105,20 @@ img{max-width:100%}
   opacity: 1;
 }
 
-#appointment-form[data-form-page="appointment"] select:has(> option[value=""]:checked) > option:not([value=""]) {
+#appointment-form:is([data-form-page="appointment"],[data-form-page="apt"]) select:has(> option[value=""]:checked) > option:not([value=""]) {
   color: #15448b;
 }
 
-#appointment-form[data-form-page="appointment"] > fieldset > legend + .contact-method-group {
+.method-row > label > .contact-method-label {
+  justify-self: start;
+  background-color: #d9e8c4;
+  border-radius: 5px;
+  padding: 0 2px;
+  font-weight: 400;
+  line-height: 1.05;
+}
+
+#appointment-form:is([data-form-page="appointment"],[data-form-page="apt"]) > fieldset > legend + .contact-method-group {
   padding-top: 6px;
 }
 
@@ -1272,9 +1288,85 @@ img{max-width:100%}
   text-underline-offset: 3px;
 }
 
-#appointment-form[data-form-page="appointment"] .appointment-type-table {
-  border: 1px solid #a9bfad;
+#appointment-form:is([data-form-page="appointment"],[data-form-page="apt"]) .appointment-type-table,
+#appointment-form:is([data-form-page="appointment"],[data-form-page="apt"]) .appointment-type-table :is(th, td) {
+  border: 1px solid #74889a;
 }
-#appointment-form[data-form-page="appointment"] .appointment-type-table :is(th, td):last-child {
-  border-left: 1px solid #c9d7c9;
+#appointment-form:is([data-form-page="appointment"],[data-form-page="apt"]) .appointment-type-table thead th {
+  background: #e9f6fd;
+  color: var(--navy);
 }
+#appointment-form .appointment-case-box {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 510px;
+  margin: 12px 0 16px;
+  padding: 10px 12px;
+  border: 1px solid #b8d2f0;
+  border-radius: 6px;
+  background: #f3f9fe;
+}
+#appointment-form .appointment-case-box > small { display: block; text-align: left; line-height: 1.4; }
+#appointment-form #appointment-case-id-instructions { font-size: calc(0.833333em + 1pt); }
+#appointment-form .appointment-case-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: stretch;
+  gap: 8px;
+  margin-top: 8px;
+}
+#appointment-form .appointment-case-controls > input,
+#appointment-form .appointment-case-proceed {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 36px;
+}
+#appointment-form .appointment-case-controls > input { width: 100%; }
+#appointment-form .appointment-case-proceed {
+  background: #d9e8c4;
+  color: #174a38;
+  margin: 0;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+@media(max-width:600px){
+  #appointment-form .appointment-case-controls > input,
+  #appointment-form .appointment-case-proceed { min-height: 44px; }
+}
+#appointment-form .appointment-case-proceed:disabled { opacity: .7; cursor: default; }
+
+.contact-directory{padding:32px 6% 54px;background:linear-gradient(105deg,#fff,#f2f6e4)}
+.contact-directory-stamp{display:block;width:144px;height:144px;margin:0 auto;border-radius:50%}
+@font-face{font-family:Quicksand;src:url('/assets/quicksand-latin-bold.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap}
+.contact-directory h1{margin:12px 0 26px;color:#124a32;text-align:center;font:700 clamp(34px,4vw,54px)/1.1 Quicksand,"Arial Rounded MT Bold",Arial,sans-serif;letter-spacing:-.025em}
+.contact-directory-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:800px;margin:auto}
+.contact-directory-card{display:flex;align-items:flex-start;gap:14px;min-width:0;padding:20px;background:#fff;border:1px solid #d4dfcc;border-radius:12px}
+.contact-directory-whatsapp{grid-column:1/-1;border-color:#acc9b7;background:#f7faf3}
+.contact-directory-icon{display:grid;place-items:center;flex:0 0 40px;height:40px;border-radius:50%;background:#edf5e6}
+.contact-directory-icon :is(svg,img){width:24px;height:24px;object-fit:contain}
+.contact-directory-icon img{border-radius:4px}
+.contact-directory-card-body{min-width:0;font-family:Arial,Helvetica,sans-serif}
+.contact-directory-card h2{margin:0 0 4px;color:#124a32;font:700 19px/1.45 Arial,sans-serif}
+.contact-directory-card ul{list-style:none;padding:0;margin:0}
+.contact-directory-whatsapp ul{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.contact-directory-card a{display:inline-flex;align-items:center;min-height:32px;color:#0057cc;text-decoration:none;overflow-wrap:anywhere;font-size:16px;line-height:1.3}
+.contact-directory-card a:hover{color:#006651}
+.contact-directory-card a:focus-visible{outline:2px solid #006651;outline-offset:3px;border-radius:2px}
+.contact-directory-card p{margin:4px 0 0;color:#4a6159;font-size:14px;line-height:1.4}
+@media(max-width:900px){
+  .contact-directory-card a{min-height:44px}
+}
+@media(max-width:600px){
+  .contact-directory{padding:20px 5% 32px}
+  .contact-directory-stamp{width:116px;height:116px}
+  .contact-directory h1{margin-bottom:18px}
+  .contact-directory-grid{grid-template-columns:1fr;gap:10px}
+  .contact-directory-card{padding:13px 14px;gap:10px}
+  .contact-directory-card h2{margin-bottom:0;line-height:1.2}
+  .contact-directory-card a{min-height:30px}
+  .page-contact-directory .site-footer>.footer-contacts{display:none}
+}
+.contact-directory-whatsapp a{min-height:0;white-space:nowrap}

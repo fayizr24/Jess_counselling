@@ -1,4 +1,5 @@
 import {jsPDF} from 'jspdf';
+import emblemStamp from '../../public/assets/emblem-stamp.png?inline';
 import {regularFont,boldFont} from './appointment-pdf-fonts';
 import {amountInWords,receiptDate,type ReceiptInput} from './payment-receipt';
 export function createPaymentReceiptPdf(data:ReceiptInput,reference:string,issuedDate:string){
@@ -10,8 +11,8 @@ export function createPaymentReceiptPdf(data:ReceiptInput,reference:string,issue
  function text(s:string,x:number,y:number,size=10,bold=false,color=green){doc.setFont('JessSans',bold?'bold':'normal');doc.setFontSize(size);doc.setTextColor(...color);doc.text(s,x,y);}
  doc.setFillColor(...green);doc.rect(0,0,w,18,'F');
  text('JESS COUNSELLING LLP',left,57,21,true);
- text('Online counselling services',left,78,10,false,muted);
- ['Registered with Ministry of Corporate Affairs','LLP Registration No: ADC-2803','E-mail: hello@jesscounselling.online','Web: www.jesscounselling.online'].forEach((s,i)=>text(s,left,103+i*16,9));
+ text('Online Counselling Services',left,78,12,true,muted);
+ ['LLP Registration No: ADC-2803','E-mail: hello@jesscounselling.online','Web: www.jesscounselling.online'].forEach((s,i)=>text(s,left,103+i*16,9));
  text('PAYMENT RECEIPT',left,204,23,true);
  text('Receipt No: '+reference,left,228,9);
  text('Receipt Date: '+receiptDate(issuedDate),left,245,9);
@@ -36,6 +37,9 @@ export function createPaymentReceiptPdf(data:ReceiptInput,reference:string,issue
  doc.setFont('JessSans','normal');doc.setFontSize(10);
  const signatorySize=Math.min(10,10*signatoryWidth/doc.getTextWidth('Authorised Signatory: Jasseela M A'));
  text('Authorised Signatory: Jasseela M A',left,y+20,signatorySize);
+ const stampSize=60;
+ const stampX=(w-stampSize)/2;
+ doc.addImage(emblemStamp,'PNG',stampX,y-30,stampSize,stampSize,'Emblem-Stamp','FAST');
  doc.setDrawColor(...gold);doc.line(left,h-67,right,h-67);
  text('This is a computer-generated receipt and it acknowledges the payment.',left,h-49,8,false,muted);
  return doc.output('arraybuffer');

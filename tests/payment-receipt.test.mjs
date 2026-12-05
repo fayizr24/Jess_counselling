@@ -5,7 +5,8 @@ import ts from 'typescript';
 const dir='.sites-runtime/receipt-qa';mkdirSync(dir,{recursive:true});
 for(const name of ['booking-schedule','payment-receipt','appointment-pdf-fonts','payment-receipt-pdf','payment-receipt-email']){
  const source=readFileSync('app/lib/'+name+'.ts','utf8').replace(/from '(\.\/[^']+)'/g,"from '$1.mjs'").replace(/from "(\.\/[^\"]+)"/g,'from "$1.mjs"');
- writeFileSync(dir+'/'+name+'.mjs',ts.transpile(source,{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}));
+ const withAssets=source.replace("import emblemStamp from '../../public/assets/emblem-stamp.png?inline';",()=> "const emblemStamp='data:image/png;base64,"+readFileSync('public/assets/emblem-stamp.png').toString('base64')+"';");
+ writeFileSync(dir+'/'+name+'.mjs',ts.transpile(withAssets,{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}));
 }
 const {validateReceipt,amountInWords,indianToday,receiptDate,RECEIPT_SERVICES}=await import('../'+dir+'/payment-receipt.mjs');
 const {createPaymentReceiptPdf}=await import('../'+dir+'/payment-receipt-pdf.mjs');

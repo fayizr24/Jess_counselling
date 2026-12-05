@@ -1,7 +1,10 @@
 import {jsPDF} from "jspdf";
 import {regularFont,boldFont} from "./appointment-pdf-fonts";
 import {appointmentPdfLogo} from "./appointment-pdf-logo";
-import {appointmentPdfFooterScript} from "./appointment-pdf-footer";
+import emblemStamp from "../../public/assets/emblem-stamp.png?inline";
+import instagramIcon from "../../public/assets/instagram-pdf.png?inline";
+import whatsappIcon from "../../public/assets/whatsapp.jpg?inline";
+import {APPOINTMENT_TYPES} from "./booking-schedule";
 
 /** The same appointment content, laid out for readable A4 printing. */
 export function createAppointmentPdfBlob(details:Record<string,string>){
@@ -12,23 +15,23 @@ export function createAppointmentPdfBlob(details:Record<string,string>){
   doc.addFont("JessSans-Bold.ttf","JessSans","bold");
   const normalized=(value:string)=>(value||"Not provided").replace(/[—–]/g,"-").replace(/’/g,"'");
   const width=doc.internal.pageSize.getWidth(),height=doc.internal.pageSize.getHeight();
-  const margin=42,contentWidth=width-margin*2,bottom=height-125;
+  const margin=42,contentWidth=width-margin*2,bottom=height-margin;
   const green:[number,number,number]=[0,102,81];
   const ink:[number,number,number]=[27,51,49];
   const muted:[number,number,number]=[83,105,96];
   const sage:[number,number,number]=[238,245,232];
   const cream:[number,number,number]=[255,253,245];
-  const yellow:[number,number,number]=[255,226,71];
+  const highlight:[number,number,number]=[255,250,219];
   let y=0;
 
   const pageHeader=()=>{
     doc.setFillColor(...cream);doc.rect(0,0,width,height,"F");
     doc.setFillColor(220,227,189);doc.rect(0,0,width,111,"F");
     doc.setFillColor(255,255,255);doc.roundedRect(margin,14,260,83,5,5,"F");
-    doc.addImage(appointmentPdfLogo,"PNG",margin+7,14,246,246/3,"Logo-Two-Heads-3","FAST");
+    doc.addImage(appointmentPdfLogo,"PNG",margin+7,14,246,246/3,"Logo-Two-Heads-5","FAST");
     const titleX=width-margin-227;
-    doc.setFillColor(...yellow);doc.roundedRect(titleX,41,227,29,5,5,"F");
-    doc.setTextColor(...ink);doc.setFont("JessSans","normal");doc.setFontSize(14);
+    doc.setFillColor(...highlight);doc.roundedRect(titleX,41,227,29,5,5,"F");
+    doc.setTextColor(...ink);doc.setFont("JessSans","bold");doc.setFontSize(14);
     doc.text("Appointment Booking",titleX+12,60);
     y=135;
   };
@@ -36,15 +39,23 @@ export function createAppointmentPdfBlob(details:Record<string,string>){
   const ensure=(required:number)=>{if(y+required>bottom)newPage();};
   pageHeader();
   doc.setFont("JessSans","bold");doc.setFontSize(11);doc.setTextColor(...green);
-  doc.text("Appointment details",margin,y);y+=14;
+  doc.text("Appointment Details",margin,y);y+=14;
 
   const contactDetails=Object.entries(details).filter(([key,value])=>key.startsWith("contact_")&&value.trim()).map(([key,value])=>key.slice(8)+": "+value.trim()).join("; ");
   const rows=[["Name / alias",details.name],["Confirmation email",details["confirmation email"]],["Contact method",details["contact methods"]],["Contact details",contactDetails],["Appointment date",details["appointment date"]],["Appointment time",`${details["appointment time (Indian Time)"]||"Not provided"} (Indian Time)`]];
   if((details["contact methods"]||"").split(",").some(method=>method.trim()==="Google Meet")&&details["Google Meet WhatsApp or email"]?.trim())rows.splice(4,0,["WhatsApp / email (Meet)",details["Google Meet WhatsApp or email"].trim()]);
+  if((details["contact methods"]||"").split(",").some(method=>method.trim()==="Zoom")&&details["Zoom WhatsApp or email"]?.trim())rows.splice(4,0,["WhatsApp / email (Zoom)",details["Zoom WhatsApp or email"].trim()]);
   const appointmentType=(details["appointment type"]||"").trim();
   if(appointmentType){
     rows.splice(rows.findIndex(row=>row[0]==="Appointment date"),0,["Appointment Type",appointmentType]);
   }
+  const fees: Readonly<Record<string,string>> = {
+    [APPOINTMENT_TYPES[0]]: "₹990",
+    [APPOINTMENT_TYPES[1]]: "₹750",
+    [APPOINTMENT_TYPES[2]]: "₹450",
+    [APPOINTMENT_TYPES[3]]: "Free",
+  };
+  rows.push(["Appointment Fee",fees[appointmentType]],["Counsellor Name","Jasseela"]);
   const suppliedBookingId=(details["booking id"]||"").trim();
   if(suppliedBookingId)rows.splice(1,0,["Case ID",suppliedBookingId]);
   for(const [index,[label,value]] of rows.entries()){
@@ -68,81 +79,55 @@ export function createAppointmentPdfBlob(details:Record<string,string>){
     }
   }
   y+=10;
-  const feeRows=[
-    ["New Appointment (1 hour session)","₹990"],
-    ["Follow-up (1 hour session)","₹750"],
-    ["Follow-up (30 min session)","₹450"],
-    ["Follow-up (Clarifications - 10 min)","Free"]
-  ];
-  const feeTableWidth=390,feeRowHeight=21,feeHeaderHeight=23;
-  ensure(24+feeHeaderHeight+feeRows.length*feeRowHeight+10);
-  doc.setFont("JessSans","bold");doc.setFontSize(11);doc.setTextColor(...green);
-  doc.text("Counselling Fee",margin,y+12);y+=24;
-  doc.setFontSize(9.5);
-  doc.text("Appointment Type",margin+10,y+15);
-  doc.text("Fee",margin+feeTableWidth-10,y+15,{align:"right"});
-  doc.setDrawColor(218,221,214);doc.setLineWidth(.5);
-  doc.line(margin,y+feeHeaderHeight,margin+feeTableWidth,y+feeHeaderHeight);
-  y+=feeHeaderHeight;
-  for(const [index,[type,fee]] of feeRows.entries()){
-    doc.setFillColor(...(index%2===0?[241,241,241]:[255,255,255]) as [number,number,number]);
-    doc.rect(margin,y,feeTableWidth,feeRowHeight,"F");
-    doc.setFont("JessSans","normal");doc.setFontSize(9.5);doc.setTextColor(...ink);
-    doc.text(type,margin+10,y+14);
-    doc.setTextColor(...green);doc.text(fee,margin+feeTableWidth-10,y+14,{align:"right"});
-    y+=feeRowHeight;
-  }
-  y+=10;
   doc.setFont("JessSans","normal");doc.setFontSize(9.5);
   doc.setFont("JessSans","bold");
   const payment=doc.splitTextToSize("Payment instructions will be sent to you separately. Appointments are confirmed only after receiving the payment.",contentWidth-30);
   doc.setFont("JessSans","normal");
-  const contactNote=doc.splitTextToSize("You can contact us by email or WhatsApp to change or cancel a booked appointment.",contentWidth-30);
+  const contactNote=doc.splitTextToSize("You can contact us by WhatsApp or Instagram to change or cancel a booked appointment.",contentWidth-30);
+  const disclaimerPrefix="Counselling disclaimer can be found at ";
+  const disclaimerAddress="www.jesscounselling.online/disclaimer";
   const noteLineHeight=11.5;
-  const noteHeight=(payment.length+1+contactNote.length)*noteLineHeight+19;ensure(noteHeight);
+  const noteHeight=(payment.length+2+contactNote.length)*noteLineHeight+19;ensure(noteHeight);
   doc.setFontSize(9.5);
-  doc.setFillColor(255,247,199);doc.roundedRect(margin,y,contentWidth,noteHeight,5,5,"F");
-  doc.setFillColor(...yellow);doc.rect(margin,y,3,noteHeight,"F");
+  doc.setFillColor(...highlight);doc.roundedRect(margin,y,contentWidth,noteHeight,5,5,"F");
   doc.setTextColor(...ink);doc.setFont("JessSans","bold");
   doc.text(payment,margin+14,y+16,{lineHeightFactor:noteLineHeight/9.5});
   doc.setFont("JessSans","normal");
-  doc.text(contactNote,margin+14,y+16+(payment.length+1)*noteLineHeight,{lineHeightFactor:noteLineHeight/9.5});y+=noteHeight+12;
+  doc.text(contactNote,margin+14,y+16+(payment.length+1)*noteLineHeight,{lineHeightFactor:noteLineHeight/9.5});
+  const disclaimerY=y+16+(payment.length+1+contactNote.length)*noteLineHeight;
+  doc.text(disclaimerPrefix,margin+14,disclaimerY);
+  const disclaimerX=margin+14+doc.getTextWidth(disclaimerPrefix);
+  doc.textWithLink(disclaimerAddress,disclaimerX,disclaimerY,{url:"https://"+disclaimerAddress});
+  doc.text(".",disclaimerX+doc.getTextWidth(disclaimerAddress),disclaimerY);
+  y+=noteHeight+12;
 
-  ensure(50);
-  doc.setFont("JessSans","bold");doc.setFontSize(10);doc.setTextColor(...green);
-  doc.text("Jess Counselling LLP",margin,y);y+=13;
-  doc.setFont("JessSans","normal");doc.setFontSize(8);doc.setTextColor(...ink);
-  doc.text("Email: hello@jesscounselling.online",margin,y);
-  const whatsapp=doc.splitTextToSize("WhatsApp: +91 989 529 6274 (Text or recorded voice only)",contentWidth-230);
-  doc.text(whatsapp,margin+230,y,{lineHeightFactor:1.25});y+=Math.max(10,whatsapp.length*10)+12;
-  ensure(18);
-  doc.setFont("JessSans","normal");doc.setFontSize(8);doc.setTextColor(...muted);
-  const disclaimerPrefix="Counselling disclaimer can be found at ";
-  const disclaimerUrl="www.jesscounselling.online/disclaimer";
-  doc.text(disclaimerPrefix,margin,y);
-  doc.textWithLink(disclaimerUrl,margin+doc.getTextWidth(disclaimerPrefix),y,{url:"https://www.jesscounselling.online/disclaimer"});
-  y+=18;
-  const pages=doc.getNumberOfPages();
-  for(let page=1;page<=pages;page++){
-    doc.setPage(page);
-    const footerTop=height-110;
-    doc.setFillColor(240,243,228);doc.rect(0,footerTop,width,110,"F");
-    doc.setDrawColor(215,223,221);doc.setLineWidth(.6);doc.line(margin,footerTop,width-margin,footerTop);
-    doc.addImage(appointmentPdfLogo,"PNG",margin,footerTop+19,150,150/3,"Logo-Two-Heads-3","FAST");
-    doc.setFont("JessSans","bold");doc.setFontSize(10);doc.setTextColor(0,75,54);
-    doc.text("Jess Counselling LLP",width/2,footerTop+30,{align:"center"});
-    doc.setFont("JessSans","normal");doc.setFontSize(7);
-    doc.text(["Established as a limited liability","entity in India"],width/2,footerTop+44,{lineHeightFactor:1.3,align:"center"});
-    doc.setFontSize(8);doc.textWithLink("hello@jesscounselling.online",(width-doc.getTextWidth("hello@jesscounselling.online"))/2,footerTop+69,{url:"mailto:hello@jesscounselling.online"});
-    doc.addImage(appointmentPdfFooterScript,"PNG",width-margin-82,footerTop+14,82,82*258/400,"Footer-script","FAST");
-    doc.setFontSize(7);doc.setTextColor(...muted);
-    const copyright="© 2026 Jess Counselling LLP. All rights reserved. ";
-    const link="Counselling Disclaimer";
-    const x=(width-doc.getTextWidth(copyright+link))/2;
-    doc.text(copyright,x,height-20);
-    const linkX=x+doc.getTextWidth(copyright);
-    doc.textWithLink(link,linkX,height-20,{url:"https://www.jesscounselling.online/disclaimer"});
-    doc.line(linkX,height-18,linkX+doc.getTextWidth(link),height-18);
-  }
+  ensure(124);
+  doc.setDrawColor(176,194,174);
+  doc.setLineWidth(.6);
+  doc.line(margin,y,width-margin,y);
+  const columns=[margin+contentWidth/6,width/2,width-margin-contentWidth/6];
+  const iconY=y+10;
+  const [mailX,whatsappX,instagramX]=columns;
+  doc.setDrawColor(...green);
+  doc.setLineWidth(1);
+  doc.roundedRect(mailX-6,iconY+1,12,9,1,1);
+  doc.line(mailX-5,iconY+3,mailX,iconY+6);
+  doc.line(mailX,iconY+6,mailX+5,iconY+3);
+  doc.addImage(whatsappIcon,"JPEG",whatsappX-7,iconY-1,14,14,"WhatsApp");
+  doc.addImage(instagramIcon,"PNG",instagramX-6,iconY,12,12,"Instagram");
+  doc.setFont("JessSans","normal");
+  doc.setFontSize(8.5);
+  doc.setTextColor(0,78,173);
+  const link=(label:string,x:number,offset:number,url:string)=>{
+    doc.textWithLink(label,x-doc.getTextWidth(label)/2,y+offset,{url});
+  };
+  link("hello@jesscounselling.online",mailX,34,"mailto:hello@jesscounselling.online");
+  link("+91 989 529 6274",whatsappX,34,"https://wa.me/919895296274");
+  link("+91 730 604 7921",whatsappX,45,"https://wa.me/917306047921");
+  link("@jesscounselling",instagramX,34,"https://www.instagram.com/jesscounselling/");
+  doc.setFontSize(7.5);
+  doc.setTextColor(...muted);
+  doc.text("(Text or recorded voice only)",whatsappX,y+55,{align:"center"});
+  doc.addImage(emblemStamp,"PNG",width/2-30,y+62,60,60,"Emblem-Stamp","FAST");
   return doc.output("blob");
 }

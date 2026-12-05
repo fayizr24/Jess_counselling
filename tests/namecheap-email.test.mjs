@@ -38,14 +38,15 @@ async function fixture(steps, env = { SMTP_PASSWORD: 'test-only-password' }, sta
   if (stalled) js = js.replace('const TIMEOUT_MS = 25000;', 'const TIMEOUT_MS = 20;');
   const url = 'data:text/javascript;base64,' + Buffer.from(js).toString('base64') + '#' + Math.random();
   const module = await import(url);
-  const bookingUrl='data:text/javascript;base64,'+Buffer.from('export async function reserve(){return {id:"test-booking",reference:"100-1026-MU",existing:false}};export async function bookingReference(){return "100-1026-MU"};export async function notificationResult(){};export function bookingError(){return Response.json({error:"booking"},{status:503})}').toString('base64');
+  const bookingUrl='data:text/javascript;base64,'+Buffer.from('export async function reserve(kind){return {id:"test-booking",reference:kind==="contact"?"":"100-1026-MU",existing:false}};export async function bookingReference(){return "100-1026-MU"};export async function notificationResult(){};export function bookingError(){return Response.json({error:"booking"},{status:503})}').toString('base64');
   const messagesUrl='data:text/javascript;base64,'+Buffer.from(ts.transpile(readFileSync('app/lib/booking-messages.ts','utf8'),{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022})).toString('base64');
   const followupUrl='data:text/javascript;base64,'+Buffer.from('export async function ensureFollowups(){};export async function followupExpiry(){return 0};export async function claimFollowup(){throw Error("not used by ordinary submissions")};export async function finishFollowup(){}').toString('base64');
   const receiptUrl='data:text/javascript;base64,'+Buffer.from('export function acknowledgementExpiry(){return Date.now()+86400000}').toString('base64');
-  const routeJs = ts.transpile(routeSource, { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 }).replace('"../../lib/consultation-followup"',JSON.stringify(followupUrl)).replace('"../../lib/submission-acknowledgement"',JSON.stringify(receiptUrl)).replace('"../../lib/namecheap-email"', JSON.stringify(url)).replace('"../../lib/booking-store"', JSON.stringify(bookingUrl)).replace('"../../lib/booking-messages"',JSON.stringify(messagesUrl));
+  const scheduleUrl='data:text/javascript;base64,'+Buffer.from(ts.transpile(readFileSync('app/lib/booking-schedule.ts','utf8'),{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022})).toString('base64');
+  const routeJs = ts.transpile(routeSource, { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 }).replace('"../../lib/booking-schedule"',JSON.stringify(scheduleUrl)).replace('"../../lib/consultation-followup"',JSON.stringify(followupUrl)).replace('"../../lib/submission-acknowledgement"',JSON.stringify(receiptUrl)).replace('"../../lib/namecheap-email"', JSON.stringify(url)).replace('"../../lib/booking-store"', JSON.stringify(bookingUrl)).replace('"../../lib/booking-messages"',JSON.stringify(messagesUrl));
   const route = await import('data:text/javascript;base64,' + Buffer.from(routeJs).toString('base64'));
   const pdfFixtureUrl="data:text/javascript;base64,"+Buffer.from('export function createAppointmentPdfBlob(details){return new Blob(["%PDF-1.4\\n"+JSON.stringify(details)])}').toString("base64");
-  const appointmentJs = ts.transpile(appointmentSource, { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 }).replace('"../../lib/appointment-pdf"',JSON.stringify(pdfFixtureUrl)).replace('"../../lib/namecheap-email"', JSON.stringify(url)).replace('"../../lib/booking-store"', JSON.stringify(bookingUrl)).replace('"../../lib/booking-messages"',JSON.stringify(messagesUrl));
+  const appointmentJs = ts.transpile(appointmentSource, { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 }).replace('"../../lib/booking-schedule"',JSON.stringify(scheduleUrl)).replace('"../../lib/appointment-pdf"',JSON.stringify(pdfFixtureUrl)).replace('"../../lib/namecheap-email"', JSON.stringify(url)).replace('"../../lib/booking-store"', JSON.stringify(bookingUrl)).replace('"../../lib/booking-messages"',JSON.stringify(messagesUrl));
   const appointment = await import('data:text/javascript;base64,' + Buffer.from(appointmentJs).toString('base64'));
   return { module, route, appointment, sent, steps, stats: () => ({ connected, closed }) };
 }
@@ -87,8 +88,9 @@ test('PLAIN challenge is handled', async () => {
   await f.module.sendNamecheapEmail(message);
   assert.equal(f.steps.length, 0);
 });
-const request = () => {
+const request = (fields = {}) => {
   const form = new FormData(); form.set('name', 'Test'); form.set('age','35');
+  for (const [name,value] of Object.entries(fields)) form.set(name,value);
   return new Request('https://example.test/api/consultation', { method: 'POST', body: form });
 };
 test('missing password returns 503 without connecting', async () => {
@@ -109,15 +111,18 @@ for (const [stage, position] of [['authentication', 1], ['recipient', 3], ['DATA
   assert.ok(!JSON.stringify(await response.json()).includes('test-only-password'));
   assert.deepEqual(f.stats(), { connected: 1, closed: 1 });
 });
-test('SMTP acceptance returns existing ok response', async () => {
+test('SMTP acceptance returns existing ok response and includes the selected Contact slot range', async () => {
   const f = await fixture(deliverySteps());
-  const response = await f.route.POST(request());
+  const response = await f.route.POST(request({'callback time (Indian Time)':'7:30 PM','callback time format':'range'}));
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { ok: true, bookingId: "test-booking", bookingReference: "100-1026-MU" });
+  assert.deepEqual(await response.json(), { ok: true, bookingId: "test-booking", bookingReference: "" });
   const encoded=f.sent.at(-1).match(/Content-Transfer-Encoding: base64\r\n\r\n([A-Za-z0-9+/=\r\n]+)/g)||[];
   const bodies=encoded.map(part=>Buffer.from(part.split('\r\n\r\n')[1].replace(/\s/g,''),'base64').toString('utf8'));
-  assert.ok(bodies.some(body=>body.startsWith('Case ID: 100-1026-MU\n')));
-  assert.ok(bodies.some(body=>body.includes('>Case ID</td>')&&body.includes('>100-1026-MU</td>')));
+  const plain=bodies.find(body=>body.includes('callback time (Indian Time):'));
+  assert.match(plain,/callback time \(Indian Time\): 7:30 PM - 7:45 PM/);
+  assert.doesNotMatch(plain,/callback time format/);
+  assert.ok(bodies.some(body=>body.includes('>7:30 PM - 7:45 PM <span')));
+  assert.ok(bodies.every(body=>!body.includes('Case ID')));
 });
 test('stalled server times out and closes', async () => {
   const f = await fixture([], { SMTP_PASSWORD: 'test-only-password' }, true);
@@ -159,4 +164,32 @@ test('MIME preserves voice recording attachments without an acknowledgement PDF'
  const f=await fixture([]);const attachments=[{filename:'counselling-voice-message.m4a',contentType:'audio/mp4',base64:Buffer.from('voice bytes').toString('base64')}];
  const mime=f.module.mimeMessage('appointments@jesscounselling.online','Client: New appointment booking','Optional text','<p>Optional text</p>',attachments);
  assert.match(mime,/multipart\/mixed/);assert.equal((mime.match(/Content-Disposition: attachment;/g)||[]).length,1);assert.doesNotMatch(mime,/application\/pdf/);for(const item of attachments){assert.ok(mime.includes('filename="'+item.filename+'"'));assert.ok(mime.includes(item.base64));}assert.match(mime,/multipart\/alternative/);
+});
+
+for (const endpoint of ['route','appointment']) for (const contact of ['client@example.test','+973 1234 5678']) test(endpoint+' Zoom requires link contact and emails '+contact, async () => {
+  const f=await fixture(deliverySteps('PLAIN',endpoint==='appointment'?'appointments':'free-consult'));
+  const fields={'contact methods':'Zoom','contact_Zoom':'Meeting Link will be provided by us'};
+  assert.equal((await f[endpoint].POST(request(fields))).status,400);
+  assert.equal((await f[endpoint].POST(request({...fields,'Zoom WhatsApp or email':contact}))).status,200);
+  const parts=f.sent.at(-1).match(/Content-Transfer-Encoding: base64\r\n\r\n([A-Za-z0-9+/=\r\n]+)/g);
+  const bodies=parts.map(part=>Buffer.from(part.split('\r\n\r\n')[1],'base64').toString());
+  assert.ok(bodies.some(body=>body.includes('Zoom WhatsApp or email: '+contact)));
+  assert.ok(bodies.some(body=>body.includes('WhatsApp or email: '+contact+'</span>')));
+});
+
+
+test('public appointment emails show the same slot range in plain text and HTML', async () => {
+  for(const [type,end] of [
+    ['New Appointment (1 hour session)','8:00 PM'],
+    ['Follow-up (1 hour session)','8:00 PM'],
+    ['Follow-up (30 min session)','7:30 PM']
+  ]){
+    const f=await fixture(deliverySteps('PLAIN','appointments'));
+    const response=await f.appointment.POST(request({'booking source':'appointment','appointment type':type,'appointment time (Indian Time)':'7:00 PM'}));
+    assert.equal(response.status,200);
+    const parts=f.sent.at(-1).match(/Content-Transfer-Encoding: base64\r\n\r\n([A-Za-z0-9+/=\r\n]+)/g);
+    const bodies=parts.map(part=>Buffer.from(part.split('\r\n\r\n')[1],'base64').toString());
+    assert.ok(bodies.some(body=>body.includes('appointment time (Indian Time): 7:00 PM - '+end)));
+    assert.ok(bodies.some(body=>body.includes('>7:00 PM - '+end+' <span')));
+  }
 });

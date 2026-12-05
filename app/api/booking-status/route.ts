@@ -26,6 +26,6 @@ export async function POST(request:Request){
   const generated=await reference('booking_references');
   const caseId=generated||(kind==='appointment'?await reference('booking_case_inputs'):'');
   const notification=row.notification==='sent'?'sent':row.notification==='failed'?'failed':'pending';
-  return json({state:'booked',bookingId:row.id,bookingReference:caseId,date:row.date,minute:row.minute,submittedAt:Date.parse(row.created),notification,warning:notificationWarning(notification)});
+  return json({state:'booked',bookingId:row.id,bookingReference:caseId,date:row.date,minute:row.minute,submittedAt:Date.parse(row.created),notification,warning:notificationWarning(notification,kind==="appointment"||!!caseId)});
  }catch{return json({error:'Booking status is temporarily unavailable.'},503);}
 }

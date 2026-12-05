@@ -4,7 +4,11 @@ export const EMAIL_WARNING='Your booking has succeeded. However, form data could
 export const EMAIL_PENDING_WARNING='Your booking has been saved, but we could not confirm whether your form details were emailed to Jess Counselling. Please contact us via WhatsApp or email, quoting your Case ID, to confirm your booking. Do not submit the form again.';
 export const RECOVERY_CHECKING='Checking booking status…';
 export const RECOVERY_UNCERTAIN='We could not confirm the outcome of your original submission. It may already have reserved your slot. Please use Check booking status or contact Jess Counselling via WhatsApp or email before making another booking. Do not submit the form again.';
-export function notificationWarning(status:string){return status==='sent'?undefined:status==='failed'?EMAIL_WARNING:EMAIL_PENDING_WARNING;}
+export function notificationWarning(status:string,hasCaseId=true){
+ if(status==='sent')return undefined;
+ const warning=status==='failed'?EMAIL_WARNING:EMAIL_PENDING_WARNING;
+ return hasCaseId?warning:warning.replace(', quoting your Case ID,','');
+}
 
 export function connectivityError(error:unknown){const message=error instanceof Error?error.message:'Connection failed';return `${message.replace(/[.\s]+$/,'')}. If you are unable to make a booking, contact us directly by email or WhatsApp to make a booking.`;}
 /** Preserve server errors and HTTP status; normalize transport and non-JSON failures. */

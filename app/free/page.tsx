@@ -1,3 +1,4 @@
+import {StaffBookingGate} from "../components/staff-booking-gate";
 import type {Metadata} from "next";
 import {ContactPage} from "../page";
 
@@ -6,4 +7,4 @@ export const metadata:Metadata={
   robots:{index:false,follow:false}
 };
 
-export default function FreePage(){return <ContactPage staff/>;}
+export default function FreePage(){return <StaffBookingGate><ContactPage staff/></StaffBookingGate>;}

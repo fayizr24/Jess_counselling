@@ -7,11 +7,15 @@ const contactLinksByCanvas=new WeakMap<HTMLCanvasElement,ContactLink[]>();
 /** Capture only the visible acknowledgement, excluding its export controls. */
 export async function captureContactAcknowledgement(element:HTMLElement){
   if(document.fonts?.ready)await document.fonts.ready;
+  // Keep the active responsive width, with enough vertical space for the whole receipt.
+  const bottom=element.getBoundingClientRect().bottom+window.scrollY;
   const links:ContactLink[]=[];
   const canvas=await html2canvas(element,{
     backgroundColor:"#fffef8",
     scale:Math.min(2,Math.max(1,window.devicePixelRatio||1)),
     logging:false,
+    windowWidth:window.innerWidth,
+    windowHeight:Math.max(window.innerHeight,Math.ceil(bottom)),
     ignoreElements:node=>node.hasAttribute("data-ack-export-ignore"),
     onclone:(_document,receipt)=>{
       // Use the rendered clone because removing export controls shifts the contact block.

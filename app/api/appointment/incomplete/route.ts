@@ -1,7 +1,7 @@
 import { database } from "../../../lib/booking-store";
 import { getNamecheapConfiguration, sendNamecheapEmail } from "../../../lib/namecheap-email";
 
-const contactMethods = new Set(["WhatsApp", "Botim", "Skype", "Google Meet", "Other (please specify)"]);
+const contactMethods = new Set(["WhatsApp", "Botim", "Skype", "Google Meet", "Zoom", "Other (please specify)"]);
 const subject = "Incomplete appointment attempt";
 
 export async function POST(request: Request) {
