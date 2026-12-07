@@ -1,3 +1,7 @@
+import {parsePhoneNumberFromString} from "libphonenumber-js/max";
+
+export const PHONE_VALIDATION_ERROR = "Missing digits or compatibility error on phone number";
+
 // Region-to-calling-code data from libphonenumber-js 1.13.16.
 const regionCallingCodes: Readonly<Record<string, string>> = {
   AC: "247", AD: "376", AE: "971", AF: "93", AG: "1", AI: "1",
@@ -56,8 +60,8 @@ export function isPhoneContactMethod(method: string) {
 export function formatContactPhone(region: string, number: string) {
   const callingCode = Object.hasOwn(regionCallingCodes, region) ? regionCallingCodes[region] : "";
   const digits = number.replace(/[\s().-]/g, "");
-  if (!callingCode || !/^\d+$/.test(digits) || callingCode.length + digits.length > 15) {
-    return "";
-  }
+  if (!callingCode || !/^\d+$/.test(digits) || callingCode.length + digits.length > 15) return "";
+  const parsed = parsePhoneNumberFromString(`+${callingCode}${digits}`, {extract: false});
+  if (!parsed?.isValid() || parsed.country !== region || parsed.nationalNumber !== digits) return "";
   return `+${callingCode} ${digits}`;
 }

@@ -797,6 +797,7 @@ img{max-width:100%}
 @media(max-width:600px){.admin-booking-dialog{padding:16px}.admin-list-header h2{font-size:20px}.admin-list-header p{font-size:16px}.admin-list-controls input{font-size:16px}}
 
 .contact-validation-message{color:#8b0000;text-align:center;margin:8px 0 0;line-height:1.35;overflow-wrap:anywhere}
+.contact-phone-error{margin:4px 0 0}
 
 /* Slot administration: keep date, range and checkbox controls usable on touch screens. */
 .slot-admin-page{box-sizing:border-box;overflow-wrap:anywhere}
@@ -1263,6 +1264,10 @@ img{max-width:100%}
     padding: 5px 8px;
     vertical-align: middle;
   }
+}
+
+.appointment-session-heading:has(+ .appointment-consult-offer) {
+  padding-bottom: 10px;
 }
 
 .appointment-consult-offer {

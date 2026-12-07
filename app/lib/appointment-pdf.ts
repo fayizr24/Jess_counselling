@@ -4,7 +4,7 @@ import {appointmentPdfLogo} from "./appointment-pdf-logo";
 import emblemStamp from "../../public/assets/emblem-stamp.png?inline";
 import instagramIcon from "../../public/assets/instagram-pdf.png?inline";
 import whatsappIcon from "../../public/assets/whatsapp.jpg?inline";
-import {APPOINTMENT_TYPES} from "./booking-schedule";
+import {APPOINTMENT_TYPES,appointmentSlotLabel} from "./booking-schedule";
 
 /** The same appointment content, laid out for readable A4 printing. */
 export function createAppointmentPdfBlob(details:Record<string,string>){
@@ -42,10 +42,12 @@ export function createAppointmentPdfBlob(details:Record<string,string>){
   doc.text("Appointment Details",margin,y);y+=14;
 
   const contactDetails=Object.entries(details).filter(([key,value])=>key.startsWith("contact_")&&value.trim()).map(([key,value])=>key.slice(8)+": "+value.trim()).join("; ");
-  const rows=[["Name / alias",details.name],["Confirmation email",details["confirmation email"]],["Contact method",details["contact methods"]],["Contact details",contactDetails],["Appointment date",details["appointment date"]],["Appointment time",`${details["appointment time (Indian Time)"]||"Not provided"} (Indian Time)`]];
-  if((details["contact methods"]||"").split(",").some(method=>method.trim()==="Google Meet")&&details["Google Meet WhatsApp or email"]?.trim())rows.splice(4,0,["WhatsApp / email (Meet)",details["Google Meet WhatsApp or email"].trim()]);
-  if((details["contact methods"]||"").split(",").some(method=>method.trim()==="Zoom")&&details["Zoom WhatsApp or email"]?.trim())rows.splice(4,0,["WhatsApp / email (Zoom)",details["Zoom WhatsApp or email"].trim()]);
   const appointmentType=(details["appointment type"]||"").trim();
+  const startTime=details["appointment time (Indian Time)"]?.trim();
+  const timeLabel=startTime?`${appointmentSlotLabel(startTime,appointmentType)} (Indian Time)`:"Not provided";
+  const rows=[["Name",details.name],["Contact method",details["contact methods"]],["Contact details",contactDetails],["Appointment date",details["appointment date"]],["Session time",timeLabel]];
+  if((details["contact methods"]||"").split(",").some(method=>method.trim()==="Google Meet")&&details["Google Meet WhatsApp or email"]?.trim())rows.splice(rows.findIndex(row=>row[0]==="Appointment date"),0,["WhatsApp / email (Meet)",details["Google Meet WhatsApp or email"].trim()]);
+  if((details["contact methods"]||"").split(",").some(method=>method.trim()==="Zoom")&&details["Zoom WhatsApp or email"]?.trim())rows.splice(rows.findIndex(row=>row[0]==="Appointment date"),0,["WhatsApp / email (Zoom)",details["Zoom WhatsApp or email"].trim()]);
   if(appointmentType){
     rows.splice(rows.findIndex(row=>row[0]==="Appointment date"),0,["Appointment Type",appointmentType]);
   }
@@ -55,7 +57,7 @@ export function createAppointmentPdfBlob(details:Record<string,string>){
     [APPOINTMENT_TYPES[2]]: "₹450",
     [APPOINTMENT_TYPES[3]]: "Free",
   };
-  rows.push(["Appointment Fee",fees[appointmentType]],["Counsellor Name","Jasseela"]);
+  rows.push(["Counselling Fee",fees[appointmentType]],["Counsellor Name","Jasseela"]);
   const suppliedBookingId=(details["booking id"]||"").trim();
   if(suppliedBookingId)rows.splice(1,0,["Case ID",suppliedBookingId]);
   for(const [index,[label,value]] of rows.entries()){
@@ -71,8 +73,8 @@ export function createAppointmentPdfBlob(details:Record<string,string>){
       doc.rect(margin,y,contentWidth,rowHeight,"F");
       doc.setFillColor(...green);doc.rect(margin,y,3,rowHeight,"F");
       doc.setFont("JessSans","bold");doc.setFontSize(9);doc.setTextColor(...muted);
-      doc.text(label,margin+14,y+20);
-      doc.setFont("JessSans",["Appointment date","Appointment time","WhatsApp / email (Meet)","Appointment Type"].includes(label)?"bold":"normal");doc.setFontSize(10.5);doc.setTextColor(...ink);
+      doc.text(label+":",margin+14,y+20);
+      doc.setFont("JessSans",["Appointment date","Session time","WhatsApp / email (Meet)","Appointment Type","Counselling Fee"].includes(label)?"bold":"normal");doc.setFontSize(10.5);doc.setTextColor(...ink);
       doc.text(part,margin+164,y+20,{lineHeightFactor:13/10.5});
       y+=rowHeight;cursor+=part.length;
       if(cursor<lines.length)newPage();
@@ -87,14 +89,15 @@ export function createAppointmentPdfBlob(details:Record<string,string>){
   const disclaimerPrefix="Counselling disclaimer can be found at ";
   const disclaimerAddress="www.jesscounselling.online/disclaimer";
   const noteLineHeight=11.5;
-  const noteHeight=(payment.length+2+contactNote.length)*noteLineHeight+19;ensure(noteHeight);
+  const noteHeight=(payment.length+3+contactNote.length)*noteLineHeight+19;ensure(noteHeight);
   doc.setFontSize(9.5);
   doc.setFillColor(...highlight);doc.roundedRect(margin,y,contentWidth,noteHeight,5,5,"F");
   doc.setTextColor(...ink);doc.setFont("JessSans","bold");
   doc.text(payment,margin+14,y+16,{lineHeightFactor:noteLineHeight/9.5});
   doc.setFont("JessSans","normal");
   doc.text(contactNote,margin+14,y+16+(payment.length+1)*noteLineHeight,{lineHeightFactor:noteLineHeight/9.5});
-  const disclaimerY=y+16+(payment.length+1+contactNote.length)*noteLineHeight;
+  const disclaimerY=y+16+(payment.length+2+contactNote.length)*noteLineHeight;
+  doc.setFontSize(7);
   doc.text(disclaimerPrefix,margin+14,disclaimerY);
   const disclaimerX=margin+14+doc.getTextWidth(disclaimerPrefix);
   doc.textWithLink(disclaimerAddress,disclaimerX,disclaimerY,{url:"https://"+disclaimerAddress});
@@ -123,7 +126,7 @@ export function createAppointmentPdfBlob(details:Record<string,string>){
   };
   link("hello@jesscounselling.online",mailX,34,"mailto:hello@jesscounselling.online");
   link("+91 989 529 6274",whatsappX,34,"https://wa.me/919895296274");
-  link("+91 730 604 7921",whatsappX,45,"https://wa.me/917306047921");
+  link("+91 8113 099 754",whatsappX,45,"https://wa.me/918113099754");
   link("@jesscounselling",instagramX,34,"https://www.instagram.com/jesscounselling/");
   doc.setFontSize(7.5);
   doc.setTextColor(...muted);

@@ -4,7 +4,7 @@ import {readAcknowledgement,saveAcknowledgement,acknowledgementExpiry,clearAckno
 import {createDailySubmissionGuard,indianSubmissionDay} from "./lib/daily-submission";
 import {useBookingSlots,useBookingCalendarPicker} from "./lib/use-booking-slots";
 import {STAFF_BOOKING_PASSCODE,appointmentSlotLabel,contactSlotLabel,scheduleAvailable,requiresFollowUpCase,FOLLOW_UP_CASE_REQUIRED,FOLLOW_UP_CASE_INVALID} from "./lib/booking-schedule";
-import {formatContactPhone,isPhoneContactMethod,phoneCountries} from "./lib/contact-phone";
+import {PHONE_VALIDATION_ERROR,formatContactPhone,isPhoneContactMethod,phoneCountries} from "./lib/contact-phone";
 import {CONSULTATION_NOTICE_MESSAGE} from "./lib/consultation-slots";
 import {ContactAcknowledgement,createContactAcknowledgementData} from "./components/contact-acknowledgement";
 import {preventPickerLabelActivation,usePickerDismissal} from "./lib/use-picker-dismissal";
@@ -73,6 +73,17 @@ function formatBookingStatus(message:string){message=message.replace("Please use
 function validGoogleMeetContact(value:string){
   return /^[^\s@]+@[^\s@]+$/.test(value)||(/^[+\d\s().-]+$/.test(value)&&/\d/.test(value));
 }
+function revealPhoneError(element:HTMLParagraphElement|null){
+  if(!element)return;
+  requestAnimationFrame(()=>{
+    if(!element.isConnected)return;
+    const {top,bottom}=element.getBoundingClientRect();
+    const viewportTop=window.visualViewport?.offsetTop??0;
+    const viewportBottom=viewportTop+(window.visualViewport?.height??window.innerHeight);
+    if(top<viewportTop||bottom>viewportBottom)element.scrollIntoView({block:"center",inline:"nearest"});
+  });
+}
+
 export function ContactPage({staff=false}:{staff?:boolean}={}){const[voiceFile,setVoiceFile]=useState<File|null>(null),[voiceBusy,setVoiceBusy]=useState(false),[voiceReset,setVoiceReset]=useState(0);const[acknowledgement,setAcknowledgement]=useState<ReturnType<typeof createContactAcknowledgementData>|null>(null);const[chosen,setChosen]=useState<string[]>([]),[selectedSupport,setSelectedSupport]=useState<string[]>([]),[info,setInfo]=useState(""),[status,setStatus]=useState(""),[callbackDate,setCallbackDate]=useState("");const sendingRef=useRef(false),successfulDayRef=useRef(""),acknowledgementExpiryRef=useRef(0);const slots=useBookingSlots("contact",callbackDate);const requestRef=useRef({slot:"",key:""});
 useEffect(()=>{const saved=readAcknowledgement(staff?"free":"contact");if(saved){acknowledgementExpiryRef.current=saved.expiresAt;setAcknowledgement({...saved.data,bookingId:saved.data.bookingId||"",submittedWithoutOptionalDetails:saved.data.submittedWithoutOptionalDetails??false});setStatus(saved.message);(document.getElementById("consultation-form") as HTMLFormElement|null)?.reset()}},[]);
 const[callbackTime,setCallbackTime]=useState(""),[slotNow,setSlotNow]=useState(()=>Date.now());
@@ -120,7 +131,7 @@ const formattedDate=useMemo(()=>callbackDate?new Intl.DateTimeFormat("en-GB",{da
     }
     const phone=formatContactPhone(region,number);
     if(!phone){
-      setFormError({field:numberField,message:`Please enter your ${method} number without the country code.`});
+      setFormError({field:numberField,message:PHONE_VALIDATION_ERROR});
       return;
     }
     f.set(numberField,phone);
@@ -146,7 +157,11 @@ if(staff){
     const key="contact_"+method;
     const region=String(f.get("country_"+method)||"");
     const number=String(f.get(key)||"").trim();
-    if(region&&number)f.set(key,formatContactPhone(region,number)||number);
+    if(chosen.includes(method)&&number){
+      const phone=formatContactPhone(region,number);
+      if(!phone){setFormError({field:key,message:region?PHONE_VALIDATION_ERROR:`Please select the country code for your ${method} number.`});return;}
+      f.set(key,phone);
+    }
     f.delete("country_"+method);
     if(!chosen.includes(method))f.delete(key);
   }
@@ -154,28 +169,43 @@ if(staff){
 if(!callbackDate){setFormError({field:"date",message:"Please select an available callback date."});return;}if(!callbackTime){setFormError({field:"time",message:"Please select an available time slot."});return;}if(!scheduleAvailable("contact",callbackDate,callbackTime,Date.now(),true)){setSlotNow(Date.now());setCallbackTime("");setFormError({field:"time",message:CONSULTATION_NOTICE_MESSAGE});return;}if(!slots.available(callbackTime)){if(slots.error)setStatus(slots.error);else setFormError({field:"time",message:"Please choose an available time slot."});void slots.refresh();return;}setFormError(null);const slotKey=callbackDate+callbackTime;if(requestRef.current.slot!==slotKey)requestRef.current={slot:slotKey,key:crypto.randomUUID()};sendingRef.current=true;setIsSending(true);setStatus("Submitting…");f.set("contact methods",chosen.join(", "));f.set("support requested",selectedSupport.join(", "));if(voiceFile)f.set("voice recording",voiceFile);f.set("submission mode","full");f.set("callback time format","range");if(staff)f.set("staff booking passcode",STAFF_BOOKING_PASSCODE);async function send(){if(submittedToday()){lockRepeatAttempt();return}if(!scheduleAvailable("contact",callbackDate,callbackTime,Date.now(),true))throw new Error(CONSULTATION_NOTICE_MESSAGE);const {response:r,data:j,submittedAt}=await recovery.submit("/api/consultation",f,requestRef.current.key);if(!r.ok){if(r.status===409){setCallbackTime("");requestRef.current={slot:"",key:""};}throw new Error(j.error||SUBMISSION_ERROR);}finishContact(f,j,submittedAt,form);recovery.complete()}try{if(!staff&&navigator.locks){await navigator.locks.request("jess-counselling:contact:submit",{ifAvailable:true},async lock=>{if(!lock){setStatus("A Contact form submission is already being processed in another tab. Please wait.");return}await send()})}else{await send()}}catch(x){const message=x instanceof Error?x.message:SUBMISSION_ERROR;if(message===CONSULTATION_NOTICE_MESSAGE)setFormError({field:"time",message});else setStatus(message);}finally{sendingRef.current=false;setIsSending(false);void slots.refresh()}}
 return <Shell page="contact"><section className="contact-layout"><div className="contact-main"><p className="eyebrow">BOOK A FREE<span className="contact-heading-break"> </span>INITIAL CONSULTATION</p><h1>Let’s Take the First Step</h1><aside className="initial-consultation-notice" role="note">Book a free 15-minute conversation to share your concerns, explore your needs and discover how we can support you.</aside><form id="consultation-form" data-form-page={staff?"free":"contact"} noValidate onSubmit={submit}><fieldset className="contact-mandatory-fields" disabled={isSending||dailyBlocked||!!recovery.pending}><label><b>Your name / nick name / alias <em>*</em></b><input name="name" required onChange={e=>{if(e.currentTarget.value.trim())clearFormError("name");}} placeholder="Enter your name, nick name or alias"/></label><label className="contact-age"><b>Your age: {!staff&&<em>*</em>}</b><select name="age" required={!staff} defaultValue="" onChange={e=>{if(e.currentTarget.value)clearFormError("age");}}><option value="" disabled>Select your age</option>{Array.from({length:58},(_,i)=>i+18).map(age=><option key={age} value={age}>{age}</option>)}</select></label><fieldset><legend><b>Choose a contact method to reach you:</b> {!staff&&<em>*</em>}</legend>{publicContactMethods.map(m=>{
   const selected=chosen.includes(m);
+  const phoneError=isPhoneContactMethod(m)?(formError?.field==="contact_"+m?formError.message:null):null;
+  const phoneErrorId=(staff?"staff-":"")+"phone-error-"+m.toLowerCase();
   const showGoogleMeetContact=m==="Google Meet"&&selected;
   const showZoomEmail=m==="Zoom"&&selected;
   const expandedRow=showZoomEmail?"zoom-contact-row":!staff&&showGoogleMeetContact?"google-meet-contact-row":undefined;
   return <div className={"contact-method-group"+(expandedRow?" contact-method-expanded":"")} key={m}><div className="method-row"><label><input type="radio" name="contact methods" value={m} checked={selected} aria-controls={expandedRow} onChange={()=>selectContactMethod(m)}/><span className="method-icon"><BrandIcon name={m}/></span><span className="contact-method-label">{m}:</span></label>{m==="Zoom"?<textarea className="google-meet-locked" disabled rows={1} value="Meeting Link will be provided by us" aria-label="Zoom meeting link"/>:m==="Google Meet"?<textarea className="google-meet-locked" disabled rows={1} value="Meeting link will be provided by us" aria-label="Google Meet meeting link"/>:isPhoneContactMethod(m)?(
     <div className="contact-phone-fields">
       <select name={"country_"+m} aria-label={m+" country code"} required={!staff&&selected} defaultValue=""
-        onChange={()=>{clearFormError("contact_"+m);selectContactMethod(m);}}>
+        onChange={event=>{
+          selectContactMethod(m);
+          const number=(event.currentTarget.form?.elements.namedItem("contact_"+m) as HTMLInputElement|null)?.value||"";
+          if(number.trim()&&!formatContactPhone(event.currentTarget.value,number))setFormError({field:"contact_"+m,message:PHONE_VALIDATION_ERROR});
+          else clearFormError("contact_"+m);
+        }}>
         <option value="" disabled>Country code</option>
         {phoneCountries.map(({region,code,name})=>(
           <option key={region} value={region}>{name} (+{code})</option>
         ))}
       </select>
-      <input type="tel" name={"contact_"+m} aria-label={m+" number"} required={!staff&&selected}
+      <input type="tel" name={"contact_"+m} aria-label={m+" number"} aria-invalid={phoneError?true:undefined} aria-describedby={phoneError?phoneErrorId:undefined} required={!staff&&selected}
         autoComplete={"section-"+m.toLowerCase()+" tel-national"} placeholder="Phone number"
+        onBlur={event=>{
+          const number=event.currentTarget.value.trim();
+          if(!number)return;
+          const country=event.currentTarget.form?.elements.namedItem("country_"+m) as HTMLSelectElement|null;
+          if(!country?.value)setFormError({field:"contact_"+m,message:`Please select the country code for your ${m} number.`});
+          else if(!formatContactPhone(country.value,number))setFormError({field:"contact_"+m,message:PHONE_VALIDATION_ERROR});
+        }}
         onChange={event=>{
-          if(event.currentTarget.value.trim()){
-            clearFormError("contact_"+m);
-            selectContactMethod(m);
-          }
+          const number=event.currentTarget.value;
+          const region=(event.currentTarget.form?.elements.namedItem("country_"+m) as HTMLSelectElement|null)?.value||"";
+          if(number.trim())selectContactMethod(m);
+          if(number.trim()&&!region)setFormError({field:"contact_"+m,message:`Please select the country code for your ${m} number.`});
+          else if(!phoneError||formatContactPhone(region,number)||!number.trim())clearFormError("contact_"+m);
         }}/>
     </div>
-  ):<input name={"contact_"+m} required={!staff&&selected} onChange={e=>{const hasText=e.currentTarget.value.trim().length>0;if(!staff){if(hasText){clearFormError("contact_"+m);selectContactMethod(m);}return;}if(hasText){clearFormError("contact_"+m);clearFormError("contact-method");}if(hasText)setStatus(current=>current===selectMethodMessage?"":current);setChosen(current=>hasText?(current.includes(m)?current:[...current,m]):current.filter(x=>x!==m))}} placeholder={m==="Other (please specify)"?"Please specify":`Enter your ${m} ${staff?"details":m==="Skype"?"id":"number"}`}/>}</div>{showZoomEmail&&<>
+  ):<input name={"contact_"+m} required={!staff&&selected} onChange={e=>{const hasText=e.currentTarget.value.trim().length>0;if(!staff){if(hasText){clearFormError("contact_"+m);selectContactMethod(m);}return;}if(hasText){clearFormError("contact_"+m);clearFormError("contact-method");}if(hasText)setStatus(current=>current===selectMethodMessage?"":current);setChosen(current=>hasText?(current.includes(m)?current:[...current,m]):current.filter(x=>x!==m))}} placeholder={m==="Other (please specify)"?"Please specify":`Enter your ${m} ${staff?"details":m==="Skype"?"id":"number"}`}/>}</div>{phoneError&&<p ref={phoneError===PHONE_VALIDATION_ERROR?revealPhoneError:undefined} id={phoneErrorId} className="contact-validation-message contact-phone-error" role="alert">{phoneError}</p>}{showZoomEmail&&<>
     <input type="hidden" name="contact_Zoom" value="Meeting Link will be provided by us"/>
     <div className="google-meet-contact-row" id="zoom-contact-row">
       <label htmlFor="zoom-contact" style={{color:"#0057ff"}}>Provide your WhatsApp (with country code) or email to share the link {!staff&&<em>*</em>}</label>
@@ -183,7 +213,7 @@ return <Shell page="contact"><section className="contact-layout"><div className=
         onChange={e=>{if(validGoogleMeetContact(e.currentTarget.value.trim()))clearFormError("zoom-contact");}}/>
     </div>
   </>}{showGoogleMeetContact&&<><input type="hidden" name="contact_Google Meet" value="Meeting link will be provided by us"/><div className="google-meet-contact-row" id={!staff?"google-meet-contact-row":undefined}><label htmlFor="google-meet-contact" style={{color:"#0057ff"}}>Provide your WhatsApp (with country code) or email to share the link {!staff&&<em>*</em>}</label><input id="google-meet-contact" name="Google Meet WhatsApp or email" required={!staff} onChange={e=>{const value=e.currentTarget.value.trim();if(staff?value:validGoogleMeetContact(value))clearFormError("google-meet-contact");}} placeholder="Enter your WhatsApp number or email"/></div></>}</div>;
-})}</fieldset><div className="callback"><label className="callback-date" onClick={preventPickerLabelActivation}><b>Select a date: <em>*</em></b><small>If you need an appointment today itself, but no slots are available, please contact us on WhatsApp or Instagram</small><CallbackDatePicker value={callbackDate} onChange={value=>{if(value)clearFormError("date");setCallbackDate(value);setSlotNow(Date.now());setCallbackTime("");setStatus("")}}/><input type="hidden" name="callback date" value={formattedDate}/></label><label className="callback-time" onClick={preventPickerLabelActivation}><b>Select a time slot: <em>*</em></b><small className="callback-time-note">Time slots are in <span className="callback-indian-time">Indian time</span>.</small><TimeSlotPicker name="callback time (Indian Time)" value={callbackTime} formatLabel={contactSlotLabel} disabled={!callbackDate||slots.loading||!!slots.error} placeholder={callbackDate?"Select a time (Indian Time)":"Select a date first before selecting a time slot"} times={slots.times} available={slots.available} onFocus={()=>setSlotNow(Date.now())} onChange={time=>{if(time)clearFormError("time");setCallbackTime(time);setSlotNow(Date.now());setStatus("")}}/>{callbackDate&&<small className={"booking-inline-status"+(slots.error?" booking-message-error":"")} role="status">{slots.error||(slots.loading?"Checking available times…":"")}</small>}</label></div>{callbackDate&&<small className={"booking-availability-status"+(slots.error?" booking-message-error":"")} role="status">{slots.error||(slots.loading?"Checking available times…":"")}</small>}</fieldset>{staff&&!dailyBlocked&&<p className="contact-optional-intro"><strong>Feel free to share any optional details below that may be relevant to your situation. You can also skip this section and submit the form.</strong></p>}{formError&&<p className="contact-validation-message" role="alert">{formError.message}</p>}{reservedEmailWarning(status)&&<p className="form-status slot-unavailable-error reserved-email-warning" role="status">{formatBookingStatus(status)}</p>}<button className={"button submit mandatory-submit"+(dailyBlocked&&!isSending?" contact-submit-complete":"")} type="submit" disabled={isSending||!!recovery.pending||(dailyBlocked&&repeatAttempted)||voiceBusy} aria-busy={isSending} onClick={event=>{if(sendingRef.current){event.preventDefault();return;}if(submittedToday()){event.preventDefault();lockRepeatAttempt();}}}>{isSending?"Submitting…":dailyBlocked?(repeatAttempted?"Already Submitted Today":"Submitted"):"Submit Form"}{!dailyBlocked&&<ArrowRight/>}</button>{acknowledgement&&<ContactAcknowledgement details={acknowledgement} showContactName/>}{staff&&acknowledgement&&<button type="button" className="pdf-button free-clear-booking" disabled={isSending||!!recovery.pending} onClick={()=>{clearAcknowledgement("free");setAcknowledgement(null);setStatus("");setFormError(null);acknowledgementExpiryRef.current=0;}}>Clear acknowledgement</button>}{!acknowledgement&&<p className="privacy"><LockKeyhole/> Your information is confidential and will only be used to contact you.</p>}{status&&!reservedEmailWarning(status)&&status!==dailyMessage&&status!=="Please select an available callback date."&&status!==selectMethodMessage&&<p className={"form-status"+(isSending?" submission-pending":"")+(isBookingIssue(status)?" slot-unavailable-error":"")+(reservedEmailWarning(status)?" reserved-email-warning":"")} role="status">{formatBookingStatus(status)}</p>}{staff&&!dailyBlocked&&<section className="contact-optional-fields" aria-labelledby="contact-optional-heading"><h2 id="contact-optional-heading" className="contact-section-heading">OPTIONAL DETAILS</h2><label className="support-dropdown"><b>Please select your counselling topic:</b><select disabled={isSending||dailyBlocked} name="support requested" value={selectedSupport[0]||""} onChange={e=>{e.currentTarget.setCustomValidity("");if(e.currentTarget.value)clearFormError("optional");setSelectedSupport(e.currentTarget.value?[e.currentTarget.value]:[])}}><option value="" disabled>Select your topic</option>{support.map(topic=>{const label=topic==="Other (please specify)"?"Other (Please specify in the Additional Information section below)":topic;return <option key={topic} value={label}>{label}</option>})}</select></label><label className="additional"><b>Additional Information:</b><textarea disabled={isSending||dailyBlocked} name="additional information" value={info} onChange={e=>{const n=e.target.value;if((n.trim()?n.trim().split(/\s+/).length:0)<=1000){setInfo(n);if(n.trim())clearFormError("optional");}}} placeholder="Please share any additional information that you feel would be helpful..."/><output>{words} / 1000 words</output></label><VoiceRecorder disabled={isSending||dailyBlocked} onChange={file=>{setVoiceFile(file);if(file)clearFormError("optional");}} onBusyChange={busy=>{setVoiceBusy(busy);if(!busy)clearFormError("recording");}} resetKey={voiceReset}/><p className="privacy"><LockKeyhole/> Your information is confidential and will only be used to support {staff?"you":"your case"}.</p></section>}</form></div><aside className="contact-aside"><div className="story-panel"><img className="story-small" src="/assets/contact-your-story-matters.png" alt="Your Story Matters"/></div><h2>Other Ways to Reach Jasseela</h2><a href="tel:+919895296274"><BrandIcon name="WhatsApp"/><span><b>+91 989 529 6274</b><small>Text or recorded voice only</small></span></a>{<a href="https://www.instagram.com/jesscounselling/" aria-label="Instagram @jesscounselling">
+})}</fieldset><div className="callback"><label className="callback-date" onClick={preventPickerLabelActivation}><b>Select a date: <em>*</em></b><small>If you need an appointment today itself, but no slots are available, please contact us on WhatsApp or Instagram</small><CallbackDatePicker value={callbackDate} onChange={value=>{if(value)clearFormError("date");setCallbackDate(value);setSlotNow(Date.now());setCallbackTime("");setStatus("")}}/><input type="hidden" name="callback date" value={formattedDate}/></label><label className="callback-time" onClick={preventPickerLabelActivation}><b>Select a time slot: <em>*</em></b><small className="callback-time-note">Time slots are in <span className="callback-indian-time">Indian time</span>.</small><TimeSlotPicker name="callback time (Indian Time)" value={callbackTime} formatLabel={contactSlotLabel} disabled={!callbackDate||slots.loading||!!slots.error} placeholder={callbackDate?"Select a time (Indian Time)":"Select a date first before selecting a time slot"} times={slots.times} available={slots.available} onFocus={()=>setSlotNow(Date.now())} onChange={time=>{if(time)clearFormError("time");setCallbackTime(time);setSlotNow(Date.now());setStatus("")}}/>{callbackDate&&<small className={"booking-inline-status"+(slots.error?" booking-message-error":"")} role="status">{slots.error||(slots.loading?"Checking available times…":"")}</small>}</label></div>{callbackDate&&<small className={"booking-availability-status"+(slots.error?" booking-message-error":"")} role="status">{slots.error||(slots.loading?"Checking available times…":"")}</small>}</fieldset>{staff&&!dailyBlocked&&<p className="contact-optional-intro"><strong>Feel free to share any optional details below that may be relevant to your situation. You can also skip this section and submit the form.</strong></p>}{formError&&!publicContactMethods.some(method=>isPhoneContactMethod(method)&&formError.field==="contact_"+method)&&<p className="contact-validation-message" role="alert">{formError.message}</p>}{reservedEmailWarning(status)&&<p className="form-status slot-unavailable-error reserved-email-warning" role="status">{formatBookingStatus(status)}</p>}<button className={"button submit mandatory-submit"+(dailyBlocked&&!isSending?" contact-submit-complete":"")} type="submit" disabled={isSending||!!recovery.pending||(dailyBlocked&&repeatAttempted)||voiceBusy} aria-busy={isSending} onClick={event=>{if(sendingRef.current){event.preventDefault();return;}if(submittedToday()){event.preventDefault();lockRepeatAttempt();}}}>{isSending?"Submitting…":dailyBlocked?(repeatAttempted?"Already Submitted Today":"Submitted"):"Submit Form"}{!dailyBlocked&&<ArrowRight/>}</button>{acknowledgement&&<ContactAcknowledgement details={acknowledgement} showContactName/>}{staff&&acknowledgement&&<button type="button" className="pdf-button free-clear-booking" disabled={isSending||!!recovery.pending} onClick={()=>{clearAcknowledgement("free");setAcknowledgement(null);setStatus("");setFormError(null);acknowledgementExpiryRef.current=0;}}>Clear acknowledgement</button>}{!acknowledgement&&<p className="privacy"><LockKeyhole/> Your information is confidential and will only be used to contact you.</p>}{status&&!reservedEmailWarning(status)&&status!==dailyMessage&&status!=="Please select an available callback date."&&status!==selectMethodMessage&&<p className={"form-status"+(isSending?" submission-pending":"")+(isBookingIssue(status)?" slot-unavailable-error":"")+(reservedEmailWarning(status)?" reserved-email-warning":"")} role="status">{formatBookingStatus(status)}</p>}{staff&&!dailyBlocked&&<section className="contact-optional-fields" aria-labelledby="contact-optional-heading"><h2 id="contact-optional-heading" className="contact-section-heading">OPTIONAL DETAILS</h2><label className="support-dropdown"><b>Please select your counselling topic:</b><select disabled={isSending||dailyBlocked} name="support requested" value={selectedSupport[0]||""} onChange={e=>{e.currentTarget.setCustomValidity("");if(e.currentTarget.value)clearFormError("optional");setSelectedSupport(e.currentTarget.value?[e.currentTarget.value]:[])}}><option value="" disabled>Select your topic</option>{support.map(topic=>{const label=topic==="Other (please specify)"?"Other (Please specify in the Additional Information section below)":topic;return <option key={topic} value={label}>{label}</option>})}</select></label><label className="additional"><b>Additional Information:</b><textarea disabled={isSending||dailyBlocked} name="additional information" value={info} onChange={e=>{const n=e.target.value;if((n.trim()?n.trim().split(/\s+/).length:0)<=1000){setInfo(n);if(n.trim())clearFormError("optional");}}} placeholder="Please share any additional information that you feel would be helpful..."/><output>{words} / 1000 words</output></label><VoiceRecorder disabled={isSending||dailyBlocked} onChange={file=>{setVoiceFile(file);if(file)clearFormError("optional");}} onBusyChange={busy=>{setVoiceBusy(busy);if(!busy)clearFormError("recording");}} resetKey={voiceReset}/><p className="privacy"><LockKeyhole/> Your information is confidential and will only be used to support {staff?"you":"your case"}.</p></section>}</form></div><aside className="contact-aside"><div className="story-panel"><img className="story-small" src="/assets/contact-your-story-matters.png" alt="Your Story Matters"/></div><h2>Other Ways to Reach Jasseela</h2><a href="tel:+919895296274"><BrandIcon name="WhatsApp"/><span><b>+91 989 529 6274</b><small>Text or recorded voice only</small></span></a>{<a href="https://www.instagram.com/jesscounselling/" aria-label="Instagram @jesscounselling">
   <img className="instagram-icon" src="/assets/instagram.svg" alt=""/>
   @jesscounselling
 </a>}<a href="mailto:jess@jesscounselling.online"><Mail/>jess@jesscounselling.online</a><div><LockKeyhole/><span><b>Confidential</b>Your privacy is always respected</span></div><div><Heart/><span><b>Non-Judgmental</b>A safe and supportive space</span></div><div><Leaf/><span><b>Compassionate Support</b>Here to listen and help you move forward</span></div><blockquote><mark>“People start to heal</mark><br/><mark>the moment they feel heard.”</mark></blockquote></aside></section></Shell>}
@@ -220,6 +250,7 @@ function AppointmentForm({staff=false}:{staff?:boolean}){
   const missingDetailsMessage=(method:string)=>"Please enter your "+method+" contact details.";
   const missingCountryCode=(method:string)=>`Please select the country code for your ${method} number.`;
   const missingPhoneNumber=(method:string)=>`Please enter your ${method} phone number.`;
+  const inlinePhoneError=contactError===PHONE_VALIDATION_ERROR||chosen.some(method=>isPhoneContactMethod(method)&&contactError===missingCountryCode(method));
   const appointmentFormRef=useRef<HTMLFormElement>(null);
   const [optionsShown,setOptionsShown]=useState(false);
   const incompleteAttempt=useRef<FormData|null>(null);
@@ -280,7 +311,7 @@ function AppointmentForm({staff=false}:{staff?:boolean}){
         const number=String(f.get(numberField)||"").trim();
         if(!number){return missingPhoneNumber(method);}
         const phone=formatContactPhone(region,number);
-        if(!phone){return `Please enter your ${method} number without the country code.`;}
+        if(!phone){return PHONE_VALIDATION_ERROR;}
         f.set(numberField,phone);
       }
       for(const phoneMethod of methods.filter(isPhoneContactMethod)){
@@ -430,7 +461,11 @@ function AppointmentForm({staff=false}:{staff?:boolean}){
     const key="contact_"+method;
     const region=String(f.get("country_"+method)||"");
     const number=String(f.get(key)||"").trim();
-    if(region&&number)f.set(key,formatContactPhone(region,number)||number);
+    if(chosen.includes(method)&&number){
+      const phone=formatContactPhone(region,number);
+      if(!phone){setContactError(region?PHONE_VALIDATION_ERROR:missingCountryCode(method));setStatus("");return;}
+      f.set(key,phone);
+    }
     f.delete("country_"+method);
     if(!chosen.includes(method))f.delete(key);
   }
@@ -467,12 +502,14 @@ function AppointmentForm({staff=false}:{staff?:boolean}){
     status==="Please select an appointment time."||
     status===selectMethodMessage
   );
-  return <Shell page="appointment"><section className="contact-layout appointment-layout"><div className="contact-main appointment-main"><p className="eyebrow">APPOINTMENT BOOKING</p><h1 className="appointment-session-heading">Book a Counselling <span className="appointment-session-ending">Session <span className="appointment-session-label">Online Session</span></span></h1>{<p className="appointment-consult-offer"><Clock3 aria-hidden="true"/><span>Not sure about booking a paid session and want to talk first? <strong>Click <a href="/free-consult">here</a> to book a free 15-minute consultation.</strong> Otherwise, proceed with booking a paid session below.</span></p>}<form id="appointment-form" data-form-page={staff?"apt":"appointment"} ref={appointmentFormRef} noValidate onBlur={staff?undefined:event=>{
-    if(contactError&&validateAppointmentDetails(new FormData(event.currentTarget))!==contactError){
+  return <Shell page="appointment"><section className="contact-layout appointment-layout"><div className="contact-main appointment-main"><p className="eyebrow">APPOINTMENT BOOKING</p><h1 className="appointment-session-heading">Book a Counselling <span className="appointment-session-ending">Session <span className="appointment-session-label">Online Session</span></span></h1>{<p className="appointment-consult-offer"><Clock3 aria-hidden="true"/><span>Not sure about booking a paid session and want to talk first? <strong>Click <a href="/free-consult" style={staff?undefined:{fontSize:"calc(1em + 1pt)"}}>here</a> to book a free 15-minute consultation.</strong> Otherwise, proceed with booking a paid session below.</span></p>}<form id="appointment-form" data-form-page={staff?"apt":"appointment"} ref={appointmentFormRef} noValidate onBlur={staff?undefined:event=>{
+    if(contactError&&!inlinePhoneError&&validateAppointmentDetails(new FormData(event.currentTarget))!==contactError){
       setContactError("");
     }
   }} onSubmit={submit}><label><b>Your Name: <em>*</em></b><input name="name" required placeholder="Enter your name"/></label><label className="appointment-age"><b>Your age: {!staff&&<em>*</em>}</b><select name="age" required={!staff} defaultValue=""><option value="" disabled>Select your age</option>{Array.from({length:58},(_,i)=>i+18).map(age=><option key={age} value={age}>{age}</option>)}</select></label><fieldset><legend><b>Contact method for counselling:</b> {!staff&&<em>*</em>}</legend>{publicContactMethods.map(m=>{
     const selected=chosen.includes(m);
+  const phoneError=isPhoneContactMethod(m)?(selected&&inlinePhoneError?contactError:null):null;
+  const phoneErrorId=(staff?"staff-":"")+"phone-error-"+m.toLowerCase();
     const showGoogleMeetContact=m==="Google Meet"&&selected;
     const showZoomContact=m==="Zoom"&&selected;
     const expandedRow=showZoomContact?"appointment-zoom-contact-row":!staff&&showGoogleMeetContact?"appointment-google-meet-contact-row":undefined;
@@ -480,27 +517,39 @@ function AppointmentForm({staff=false}:{staff?:boolean}){
       <div className="contact-phone-fields">
         <select name={"country_"+m} aria-label={m+" country code"} required={!staff&&selected} defaultValue=""
           onInvalid={event=>{event.preventDefault();setContactError(missingCountryCode(m));}}
-          onChange={()=>{selectContactMethod(m);setContactError("");}}>
+          onChange={event=>{
+            selectContactMethod(m);
+            const number=(event.currentTarget.form?.elements.namedItem("contact_"+m) as HTMLInputElement|null)?.value||"";
+            setContactError(number.trim()&&!formatContactPhone(event.currentTarget.value,number)?PHONE_VALIDATION_ERROR:"");
+          }}>
           <option value="" disabled>Country code</option>
           {phoneCountries.map(({region,code,name})=>(
             <option key={region} value={region}>{name} (+{code})</option>
           ))}
         </select>
-        <input type="tel" name={"contact_"+m} aria-label={m+" number"} required={!staff&&selected}
+        <input type="tel" name={"contact_"+m} aria-label={m+" number"} aria-invalid={phoneError?true:undefined} aria-describedby={phoneError?phoneErrorId:undefined} required={!staff&&selected}
           autoComplete={"section-"+m.toLowerCase()+" tel-national"} placeholder="Phone number"
+          onBlur={event=>{
+            const number=event.currentTarget.value.trim();
+            if(!number)return;
+            const country=event.currentTarget.form?.elements.namedItem("country_"+m) as HTMLSelectElement|null;
+            if(!country?.value)setContactError(missingCountryCode(m));
+            else if(!formatContactPhone(country.value,number))setContactError(PHONE_VALIDATION_ERROR);
+          }}
           onInvalid={event=>{
             event.preventDefault();
             const country=event.currentTarget.form?.elements.namedItem("country_"+m) as HTMLSelectElement|null;
             setContactError(country?.value?missingPhoneNumber(m):missingCountryCode(m));
           }}
           onChange={event=>{
-            if(event.currentTarget.value.trim()){
-              selectContactMethod(m);
-              setContactError("");
-            }
+            const number=event.currentTarget.value;
+            const region=(event.currentTarget.form?.elements.namedItem("country_"+m) as HTMLSelectElement|null)?.value||"";
+            if(number.trim())selectContactMethod(m);
+            if(number.trim()&&!region)setContactError(missingCountryCode(m));
+            else if(!phoneError||formatContactPhone(region,number)||!number.trim())setContactError("");
           }}/>
       </div>
-    ):<input name={"contact_"+m} required={!staff&&selected} onInvalid={staff?undefined:e=>{e.preventDefault();setContactError(missingDetailsMessage(m));}} onChange={e=>{const hasText=e.currentTarget.value.trim().length>0;if(!staff){if(hasText){selectContactMethod(m);setContactError("");}return;}setChosen(current=>hasText?(current.includes(m)?current:[...current,m]):current.filter(x=>x!==m))}} placeholder={m==="Other (please specify)"?"Please specify":`Enter your ${m} ${staff?"details":m==="Skype"?"id":"number"}`}/>}</div>{showZoomContact&&<>
+    ):<input name={"contact_"+m} required={!staff&&selected} onInvalid={staff?undefined:e=>{e.preventDefault();setContactError(missingDetailsMessage(m));}} onChange={e=>{const hasText=e.currentTarget.value.trim().length>0;if(!staff){if(hasText){selectContactMethod(m);setContactError("");}return;}setChosen(current=>hasText?(current.includes(m)?current:[...current,m]):current.filter(x=>x!==m))}} placeholder={m==="Other (please specify)"?"Please specify":`Enter your ${m} ${staff?"details":m==="Skype"?"id":"number"}`}/>}</div>{phoneError&&<p ref={phoneError===PHONE_VALIDATION_ERROR?revealPhoneError:undefined} id={phoneErrorId} className="contact-validation-message contact-phone-error" role="alert">{phoneError}</p>}{showZoomContact&&<>
       <input type="hidden" name="contact_Zoom" value="Meeting Link will be provided by us"/>
       <div className="google-meet-contact-row" id="appointment-zoom-contact-row">
         <label htmlFor="appointment-zoom-contact" style={{color:"#0057ff"}}>Provide your WhatsApp (with country code) or email to share the link {!staff&&<em>*</em>}</label>
@@ -514,11 +563,11 @@ function AppointmentForm({staff=false}:{staff?:boolean}){
       {!isSending&&<button type="button" className="button submit" onClick={()=>void recovery.recover()}>Check booking status</button>}
     </>}
     {!staff&&!optionsShown&&<>
-      {contactError&&<p className="contact-validation-message" role="alert">{contactError}</p>}
+      {contactError&&!inlinePhoneError&&<p className="contact-validation-message" role="alert">{contactError}</p>}
       <button type="button" className="button submit appointment-options-button" onClick={viewAppointmentOptions}>View Appointment Options</button>
     </>}
   </>}{(staff||optionsShown||!!confirmation||dailyBlocked)&&<><fieldset className="appointment-type-field" aria-label={staff?undefined:"Appointment Type"} disabled={isSending||(!staff&&dailyBlocked)}><table className="appointment-type-table"><thead><tr><th scope="col">Appointment Type</th><th scope="col">Fee</th></tr></thead><tbody>{["New Appointment (1 hour session)","Follow-up (1 hour session)","Follow-up (30 min session)"].map((type,index)=><tr key={type}><td><label><input type="radio" name="appointment type" value={type} checked={appointmentType===type} onChange={()=>chooseAppointmentType(type)}/><span className="appointment-type-name">{type.slice(0,type.indexOf(" ("))}{" "}<span className="appointment-type-detail">{type.slice(type.indexOf(" (")+1)}</span></span></label></td><td className="appointment-type-fee">{["₹990","₹750","₹450","Free"][index]}</td></tr>)}</tbody></table></fieldset>{needsCaseId&&<div className="appointment-case-box">
-      <small id="appointment-case-id-instructions">To select follow-up sessions, you need a Case ID from a previous counselling session. If you do not remember your Case ID, please contact us directly. If this is your first session, select <strong>New Appointment</strong> above.</small>
+      <small id="appointment-case-id-instructions">To select follow-up sessions, you need a Case ID from a previous counselling session. If you do not remember your Case ID, please contact us directly. <span style={{color:"#0055cc"}}>If this is your first session, select <strong>New Appointment</strong> above.</span></small>
       <div className="appointment-case-controls">
         <input ref={caseIdInput} name="booking id" required maxLength={100} placeholder="Enter your Case ID" aria-label="Case ID"
           aria-invalid={!!caseIdMessage} aria-describedby={caseIdMessage||checkingCaseId?"appointment-case-id-instructions appointment-case-id-status":"appointment-case-id-instructions"}
@@ -540,7 +589,7 @@ function AppointmentForm({staff=false}:{staff?:boolean}){
       setStatus(current=>current==="Please select an appointment time."||
         /time.*unavailable|time slot has just been booked|available time slot|available time at least/i.test(current)?"":current);
     }
-  }}/>{appointmentDate&&<small className={"booking-inline-status"+(slots.error?" booking-message-error":"")} role="status">{slots.error||(slots.loading?"Checking available times…":"")}</small>}</label></div>{appointmentDate&&<small className={"booking-availability-status"+(slots.error?" booking-message-error":"")} role="status">{slots.error||(slots.loading?"Checking available times…":"")}</small>}<p className="appointment-change-note">You can contact us by email or WhatsApp to change or cancel a booked appointment.</p>{(staff||!confirmation)&&!dailyBlocked&&<p className="contact-optional-intro"><strong>Feel free to share any optional details below that may be relevant to your situation. You can also skip this section and submit the appointment form.</strong></p>}{showBookingFieldError&&<p className="contact-validation-message" role="alert">{status}</p>}{!staff&&contactError&&<p className="contact-validation-message" role="alert">{contactError}</p>}{reservedEmailWarning(status)&&<p className="form-status slot-unavailable-error reserved-email-warning" role="status">{formatBookingStatus(status)}</p>}<button className={"button submit"+(!isSending&&!staff&&dailyBlocked?" appointment-submit-complete":"")} type="submit" disabled={isSending||caseIdBlocked||!!recovery.pending||voiceBusy||(!staff&&dailyBlocked&&repeatAttempted)} aria-busy={isSending} onClick={event=>{if(sendingRef.current){event.preventDefault();return}if(!staff&&dailyGuard().blocked()){event.preventDefault();lockAppointmentRepeat()}}}>{staff?"Submit Appointment":isSending?"Submitting…":dailyBlocked?(repeatAttempted?"Already submitted today":"Appointment Submitted"):"Submit Appointment"} {(staff||!dailyBlocked)&&<ArrowRight/>}</button><p className="privacy"><LockKeyhole/> Your information is confidential and will only be used for your appointment.</p>{!reservedEmailWarning(status)&&<p className={(isBookingIssue(status)||/time.*unavailable|time slot has just been booked|available time slot|available time at least/i.test(status)?"form-status slot-unavailable-error"+(reservedEmailWarning(status)?" reserved-email-warning":""):"form-status")+(isSending&&/^(Submitting|Sending|Checking booking status)…$/.test(status)?" submission-pending":"")} role="status">{showBookingFieldError?"":formatBookingStatus(status)}</p>}{confirmation&&<div ref={acknowledgementBox} className="appointment-confirmation"><strong>Appointment request is submitted successfully.</strong>{confirmation["booking id"]&&<p className="appointment-confirmation-case-id">Case ID: <strong>{confirmation["booking id"]}</strong></p>}<p>You will receive confirmation of the appointment and payment instructions soon.</p><div className="pdf-actions" data-ack-export-ignore="true">{pdfUrl&&<a className="pdf-button" href={pdfUrl} target="_blank" rel="noreferrer">Open Appointment PDF</a>}<AcknowledgementSnapshot target={acknowledgementBox} caseId={confirmation["booking id"]||""}/></div>{staff&&<button type="button" className="pdf-button apt-clear-booking" data-ack-export-ignore="true" disabled={isSending||!!recovery.pending} onClick={clearStaffBooking}>Clear acknowledgement / New booking</button>}</div>}{(staff||!confirmation)&&!dailyBlocked&&<section className="contact-optional-fields" aria-labelledby="appointment-optional-heading">
+  }}/>{appointmentDate&&<small className={"booking-inline-status"+(slots.error?" booking-message-error":"")} role="status">{slots.error||(slots.loading?"Checking available times…":"")}</small>}</label></div>{appointmentDate&&<small className={"booking-availability-status"+(slots.error?" booking-message-error":"")} role="status">{slots.error||(slots.loading?"Checking available times…":"")}</small>}<p className="appointment-change-note">You can contact us by email or WhatsApp to change or cancel a booked appointment.</p>{(staff||!confirmation)&&!dailyBlocked&&<p className="contact-optional-intro"><strong>Feel free to share any optional details below that may be relevant to your situation. You can also skip this section and submit the appointment form.</strong></p>}{showBookingFieldError&&<p className="contact-validation-message" role="alert">{status}</p>}{contactError&&!inlinePhoneError&&<p className="contact-validation-message" role="alert">{contactError}</p>}{reservedEmailWarning(status)&&<p className="form-status slot-unavailable-error reserved-email-warning" role="status">{formatBookingStatus(status)}</p>}<button className={"button submit"+(!isSending&&!staff&&dailyBlocked?" appointment-submit-complete":"")} type="submit" disabled={isSending||caseIdBlocked||!!recovery.pending||voiceBusy||(!staff&&dailyBlocked&&repeatAttempted)} aria-busy={isSending} onClick={event=>{if(sendingRef.current){event.preventDefault();return}if(!staff&&dailyGuard().blocked()){event.preventDefault();lockAppointmentRepeat()}}}>{staff?"Submit Appointment":isSending?"Submitting…":dailyBlocked?(repeatAttempted?"Already submitted today":"Appointment Submitted"):"Submit Appointment"} {(staff||!dailyBlocked)&&<ArrowRight/>}</button><p className="privacy"><LockKeyhole/> Your information is confidential and will only be used for your appointment.</p>{!reservedEmailWarning(status)&&<p className={(isBookingIssue(status)||/time.*unavailable|time slot has just been booked|available time slot|available time at least/i.test(status)?"form-status slot-unavailable-error"+(reservedEmailWarning(status)?" reserved-email-warning":""):"form-status")+(isSending&&/^(Submitting|Sending|Checking booking status)…$/.test(status)?" submission-pending":"")} role="status">{showBookingFieldError?"":formatBookingStatus(status)}</p>}{confirmation&&<div ref={acknowledgementBox} className="appointment-confirmation"><strong>Appointment request is submitted successfully.</strong>{confirmation["booking id"]&&<p className="appointment-confirmation-case-id">Case ID: <strong>{confirmation["booking id"]}</strong></p>}<p>You will receive confirmation of the appointment and payment instructions soon.</p><div className="pdf-actions" data-ack-export-ignore="true">{pdfUrl&&<a className="pdf-button" href={pdfUrl} target="_blank" rel="noreferrer">Open Appointment PDF</a>}<AcknowledgementSnapshot target={acknowledgementBox} caseId={confirmation["booking id"]||""}/></div>{staff&&<button type="button" className="pdf-button apt-clear-booking" data-ack-export-ignore="true" disabled={isSending||!!recovery.pending} onClick={clearStaffBooking}>Clear acknowledgement / New booking</button>}</div>}{(staff||!confirmation)&&!dailyBlocked&&<section className="contact-optional-fields" aria-labelledby="appointment-optional-heading">
 <h2 id="appointment-optional-heading" className="contact-section-heading">OPTIONAL DETAILS</h2>
 
 <label className="support-dropdown"><b>Please select your counselling topic:</b><select disabled={isSending||dailyBlocked} name="support requested" value={optionalTopic} onChange={e=>setOptionalTopic(e.currentTarget.value)}><option value="" disabled>Select your topic</option>{support.map(topic=>{const label=topic==="Other (please specify)"?"Other (Please specify in the Additional Information section below)":topic;return <option key={topic} value={label}>{label}</option>})}</select></label>
