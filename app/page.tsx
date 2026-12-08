@@ -8,6 +8,7 @@ import {PHONE_VALIDATION_ERROR,formatContactPhone,isPhoneContactMethod,phoneCoun
 import {CONSULTATION_NOTICE_MESSAGE} from "./lib/consultation-slots";
 import {ContactAcknowledgement,createContactAcknowledgementData} from "./components/contact-acknowledgement";
 import {preventPickerLabelActivation,usePickerDismissal} from "./lib/use-picker-dismissal";
+import {CountryCodePicker} from "./components/country-code-picker";
 import {TimeSlotPicker} from "./components/time-slot-picker";
 import {VoiceRecorder} from "./components/voice-recorder";
 import {createAppointmentPdfBlob} from "./lib/appointment-pdf";
@@ -176,7 +177,7 @@ return <Shell page="contact"><section className="contact-layout"><div className=
   const expandedRow=showZoomEmail?"zoom-contact-row":!staff&&showGoogleMeetContact?"google-meet-contact-row":undefined;
   return <div className={"contact-method-group"+(expandedRow?" contact-method-expanded":"")} key={m}><div className="method-row"><label><input type="radio" name="contact methods" value={m} checked={selected} aria-controls={expandedRow} onChange={()=>selectContactMethod(m)}/><span className="method-icon"><BrandIcon name={m}/></span><span className="contact-method-label">{m}:</span></label>{m==="Zoom"?<textarea className="google-meet-locked" disabled rows={1} value="Meeting Link will be provided by us" aria-label="Zoom meeting link"/>:m==="Google Meet"?<textarea className="google-meet-locked" disabled rows={1} value="Meeting link will be provided by us" aria-label="Google Meet meeting link"/>:isPhoneContactMethod(m)?(
     <div className="contact-phone-fields">
-      <select name={"country_"+m} aria-label={m+" country code"} required={!staff&&selected} defaultValue=""
+      <CountryCodePicker><select name={"country_"+m} aria-label={m+" country code"} required={!staff&&selected} defaultValue=""
         onChange={event=>{
           selectContactMethod(m);
           const number=(event.currentTarget.form?.elements.namedItem("contact_"+m) as HTMLInputElement|null)?.value||"";
@@ -184,10 +185,13 @@ return <Shell page="contact"><section className="contact-layout"><div className=
           else clearFormError("contact_"+m);
         }}>
         <option value="" disabled>Country code</option>
+        {["IN","SA","BH","AE","OM","QA","KW"].flatMap(region=>phoneCountries.filter(country=>country.region===region)).map(({region,code,name})=>(
+          <option key={"preferred-"+region} value={region} style={{color:"#0057ff",backgroundColor:"#eaf3ff"}}>{region==="AE"?"UAE":name} (+{code})</option>
+        ))}
         {phoneCountries.map(({region,code,name})=>(
           <option key={region} value={region}>{name} (+{code})</option>
         ))}
-      </select>
+      </select></CountryCodePicker>
       <input type="tel" name={"contact_"+m} aria-label={m+" number"} aria-invalid={phoneError?true:undefined} aria-describedby={phoneError?phoneErrorId:undefined} required={!staff&&selected}
         autoComplete={"section-"+m.toLowerCase()+" tel-national"} placeholder="Phone number"
         onBlur={event=>{
@@ -515,7 +519,7 @@ function AppointmentForm({staff=false}:{staff?:boolean}){
     const expandedRow=showZoomContact?"appointment-zoom-contact-row":!staff&&showGoogleMeetContact?"appointment-google-meet-contact-row":undefined;
     return <div className={"contact-method-group"+(expandedRow?" contact-method-expanded":"")} key={m}><div className="method-row"><label><input type="radio" name="contact methods" value={m} checked={selected} aria-controls={expandedRow} onChange={()=>selectContactMethod(m)}/><span className="method-icon"><BrandIcon name={m}/></span><span className="contact-method-label">{m}:</span></label>{m==="Zoom"?<textarea className="google-meet-locked" disabled rows={1} value="Meeting Link will be provided by us" aria-label="Zoom meeting link"/>:m==="Google Meet"?<textarea className="google-meet-locked" disabled rows={1} value="Meeting link will be provided by us" aria-label="Google Meet meeting link"/>:isPhoneContactMethod(m)?(
       <div className="contact-phone-fields">
-        <select name={"country_"+m} aria-label={m+" country code"} required={!staff&&selected} defaultValue=""
+        <CountryCodePicker><select name={"country_"+m} aria-label={m+" country code"} required={!staff&&selected} defaultValue=""
           onInvalid={event=>{event.preventDefault();setContactError(missingCountryCode(m));}}
           onChange={event=>{
             selectContactMethod(m);
@@ -523,10 +527,13 @@ function AppointmentForm({staff=false}:{staff?:boolean}){
             setContactError(number.trim()&&!formatContactPhone(event.currentTarget.value,number)?PHONE_VALIDATION_ERROR:"");
           }}>
           <option value="" disabled>Country code</option>
+          {["IN","SA","BH","AE","OM","QA","KW"].flatMap(region=>phoneCountries.filter(country=>country.region===region)).map(({region,code,name})=>(
+            <option key={"preferred-"+region} value={region} style={{color:"#0057ff",backgroundColor:"#eaf3ff"}}>{region==="AE"?"UAE":name} (+{code})</option>
+          ))}
           {phoneCountries.map(({region,code,name})=>(
             <option key={region} value={region}>{name} (+{code})</option>
           ))}
-        </select>
+        </select></CountryCodePicker>
         <input type="tel" name={"contact_"+m} aria-label={m+" number"} aria-invalid={phoneError?true:undefined} aria-describedby={phoneError?phoneErrorId:undefined} required={!staff&&selected}
           autoComplete={"section-"+m.toLowerCase()+" tel-national"} placeholder="Phone number"
           onBlur={event=>{
